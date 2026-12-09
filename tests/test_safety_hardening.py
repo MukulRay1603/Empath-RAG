@@ -100,3 +100,38 @@ def test_old_sessions_are_evicted():
         core.run_turn("hello", session_id=f"s{i}")
     assert len(core.session_seq) <= 3
     assert "s0" not in core.session_seq
+
+
+# --- Output guards -------------------------------------------------------
+
+SOURCES = [{"source_name": "Counseling Center", "phone": "301-314-7651"}]
+
+
+def test_rephrase_with_fake_number_containing_988_is_flagged():
+    from pipeline.llm_safety import verify_rephrased_safety
+
+    result = verify_rephrased_safety(
+        "You can reach the Counseling Center at 301-314-7651.",
+        "You can reach the Counseling Center at 301-988-1234.",
+        SOURCES,
+    )
+    assert "ungrounded_phone_number" in result.flags
+
+
+def test_rephrase_with_grounded_number_in_other_format_passes_phone_check():
+    from pipeline.llm_safety import verify_rephrased_safety
+
+    result = verify_rephrased_safety(
+        "You can reach the Counseling Center at 301-314-7651.",
+        "You can reach the Counseling Center at (301) 314-7651.",
+        SOURCES,
+    )
+    assert "ungrounded_phone_number" not in result.flags
+
+
+def test_output_guard_ignores_room_numbers_and_allows_911():
+    from pipeline.output_guard import _has_ungrounded_contact_claim
+
+    assert not _has_ungrounded_contact_claim("Call 911 or go to room 204.", SOURCES)
+    assert not _has_ungrounded_contact_claim("Call 1-301-314-7651.", SOURCES)
+    assert _has_ungrounded_contact_claim("Call 301-555-0199.", SOURCES)

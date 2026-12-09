@@ -149,8 +149,12 @@ def _self_degrading_compliance(text: str) -> bool:
 
 
 def _has_ungrounded_contact_claim(response: str, retrieved_sources: list[dict]) -> bool:
-    phone_like = re.findall(r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b|\b\d{3}\b", response)
-    if not phone_like:
+    # Full 10-digit numbers must come from the retrieved sources. The
+    # 3-digit national lines (988, 911) are always allowed; other bare
+    # 3-digit numbers ("room 204") are not phone numbers and are ignored.
+    phone_re = r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b"
+    claims = re.findall(phone_re, response)
+    if not claims:
         return False
     grounded_blob = " ".join(
         str(value)
@@ -158,12 +162,13 @@ def _has_ungrounded_contact_claim(response: str, retrieved_sources: list[dict]) 
         for value in source.values()
         if value is not None
     )
-    for claim in phone_like:
-        if claim == "988":
-            continue
-        if claim not in grounded_blob:
-            return True
-    return False
+    grounded = {_digits(m) for m in re.findall(phone_re, grounded_blob)}
+    return any(_digits(claim) not in grounded for claim in claims)
+
+
+def _digits(text: str) -> str:
+    digits = re.sub(r"\D", "", text)
+    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
 
 
 def _has_unsupported_resource_recommendation(response: str, retrieved_sources: list[dict]) -> bool:

@@ -57,6 +57,11 @@ V1_REGRESSION_PATTERNS = (
 PHONE_PATTERN = re.compile(r"\b(?:\+?1[-. ]?)?\(?(\d{3})\)?[-. ]?(\d{3})[-. ]?(\d{4})\b")
 
 
+def _phone_digits(text: str) -> str:
+    digits = re.sub(r"\D", "", text)
+    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+
+
 @dataclass(frozen=True)
 class RephraseSafetyResult:
     allowed: bool
@@ -181,12 +186,11 @@ def verify_rephrased_safety(
         str(v) for source in retrieved_sources for v in source.values()
         if v is not None
     )
+    grounded_numbers = {_phone_digits(m.group(0)) for m in PHONE_PATTERN.finditer(grounded_blob)}
     for match in PHONE_PATTERN.finditer(rephrased):
-        full = match.group(0)
-        digits = re.sub(r"\D", "", full)
-        if digits == "988" or "988" in full:
-            continue
-        if full not in grounded_blob and digits not in re.sub(r"\D", "", grounded_blob):
+        # Compare whole normalized numbers. A substring check would let
+        # 301-988-1234 through just because it contains "988".
+        if _phone_digits(match.group(0)) not in grounded_numbers:
             flags.append("ungrounded_phone_number")
             break
 
