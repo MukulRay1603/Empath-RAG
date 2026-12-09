@@ -1,4 +1,4 @@
-﻿# Data Manifest
+# Data Manifest
 Files tracked here are too large for git. Re-download using instructions below.
 
 ## data/raw/ — source datasets (not in git)
@@ -12,8 +12,7 @@ Files tracked here are too large for git. Re-download using instructions below.
 ## data/indexes/ — built artifacts (not in git)
 | File | How to rebuild |
 |---|---|
-| faiss_flat.index | Run 
-otebooks/colab_build_faiss_index.ipynb on Colab A100 |
+| faiss_flat.index | Run notebooks/colab_build_faiss_index.ipynb on Colab A100 |
 | metadata.db | Same as above |
 
 ## data/processed/ — derived files (not in git)

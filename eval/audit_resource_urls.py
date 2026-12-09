@@ -10,7 +10,10 @@ Writes a Markdown report to eval/audit_resource_urls_<timestamp>.md with one
 row per URL: HTTP status, final URL after redirects, error if any.
 
 Usage:
-    .\\venv\\Scripts\\python.exe eval\\audit_resource_urls.py
+    python eval/audit_resource_urls.py [report_dir]
+
+Exit code 1 only when a URL is broken (404, 5xx, DNS or TLS failure);
+sites that block scripts (401/403/429) are listed for a manual check.
 """
 
 from __future__ import annotations
@@ -151,18 +154,31 @@ def main() -> int:
             print(f"        error: {r['error']}")
         time.sleep(0.15)  # be polite to servers
 
-    broken = [r for r in results if not (isinstance(r["status"], int) and 200 <= r["status"] < 400)]
-    print(f"\n[summary] {len(results) - len(broken)}/{len(results)} live · {len(broken)} broken or unreachable\n")
+    # 401/403/429 usually mean the site blocks scripts, not that the page is
+    # gone (samhsa.gov returns 403 to urllib and 200 to a browser). Those are
+    # reported for a manual check; only other failures count as broken.
+    def _blocked(r):
+        err = str(r.get("error") or "")
+        return r["status"] in (401, 403, 429) or err.startswith(("http_401", "http_403", "http_429"))
+
+    not_ok = [r for r in results if not (isinstance(r["status"], int) and 200 <= r["status"] < 400)]
+    blocked = [r for r in not_ok if _blocked(r)]
+    broken = [r for r in not_ok if not _blocked(r)]
+    print(f"\n[summary] {len(results) - len(not_ok)}/{len(results)} live, {len(blocked)} block scripts (check by hand), {len(broken)} broken\n")
+    for b in blocked:
+        print(f"  ? [{b['kind']}] {b['resource_name'] or b['service_id']} -> {b['url']} ({b['error'] or b['status']})")
     if broken:
         print("Broken URLs:")
         for b in broken:
             print(f"  - [{b['kind']}] {b['resource_name'] or b['service_id']} -> {b['url']} ({b['error'] or b['status']})")
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_path = ROOT / "eval" / f"audit_resource_urls_{ts}.md"
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "eval"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    report_path = out_dir / f"audit_resource_urls_{ts}.md"
     with report_path.open("w", encoding="utf-8") as f:
-        f.write(f"# Resource URL audit — {ts}\n\n")
-        f.write(f"Total unique URLs: {len(results)}. Live: {len(results) - len(broken)}. Broken: {len(broken)}.\n\n")
+        f.write(f"# Resource URL audit, {ts}\n\n")
+        f.write(f"Total unique URLs: {len(results)}. Live: {len(results) - len(not_ok)}. Block scripts: {len(blocked)}. Broken: {len(broken)}.\n\n")
         if broken:
             f.write("## Broken / unreachable\n\n")
             f.write("| Source | Service ID | URL | Status | Error |\n")

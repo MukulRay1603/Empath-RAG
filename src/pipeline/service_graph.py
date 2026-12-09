@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 
 
-DEFAULT_SERVICE_GRAPH = Path("data/curated/service_graph.jsonl")
+# Resolved from the repo root, so it works from any working directory.
+DEFAULT_SERVICE_GRAPH = Path(__file__).resolve().parents[2] / "data" / "curated" / "service_graph.jsonl"
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,9 @@ class ServiceNode:
 def load_service_graph(path: Path | str = DEFAULT_SERVICE_GRAPH) -> list[ServiceNode]:
     graph_path = Path(path)
     if not graph_path.exists():
-        return []
+        # Fail loudly: without the registry every reply would silently lose
+        # its grounded resources.
+        raise FileNotFoundError(f"Resource registry not found: {graph_path}")
     nodes: list[ServiceNode] = []
     with graph_path.open("r", encoding="utf-8") as handle:
         for line in handle:
