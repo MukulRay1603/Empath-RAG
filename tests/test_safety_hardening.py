@@ -135,3 +135,26 @@ def test_output_guard_ignores_room_numbers_and_allows_911():
     assert not _has_ungrounded_contact_claim("Call 911 or go to room 204.", SOURCES)
     assert not _has_ungrounded_contact_claim("Call 1-301-314-7651.", SOURCES)
     assert _has_ungrounded_contact_claim("Call 301-555-0199.", SOURCES)
+
+
+# --- Demo session isolation ------------------------------------------------
+
+def _run_demo_turn(app_module, message, state):
+    last = None
+    for last in app_module.respond(message, [], state, "student", "deterministic"):
+        pass
+    return last[4]
+
+
+def test_demo_visitors_get_separate_sessions():
+    sys.path.insert(0, str(ROOT / "demo"))
+    import app as demo_app
+
+    default = demo_app.initial_state
+    visitor_a = _run_demo_turn(demo_app, "I wish I was dead", dict(default))
+    visitor_b = _run_demo_turn(demo_app, "What are the library hours?", dict(default))
+    assert visitor_a["session_id"] and visitor_b["session_id"]
+    assert visitor_a["session_id"] != visitor_b["session_id"]
+    core = demo_app.get_pipeline().core
+    assert visitor_b["session_id"] not in core.post_crisis_followup or \
+        core.post_crisis_followup[visitor_b["session_id"]][0] == 0

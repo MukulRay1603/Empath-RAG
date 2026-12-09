@@ -1977,7 +1977,11 @@ def _stream_chunks(full_text: str):
 
 def respond(message, chat_history, session_state, audience_mode, rephrase_mode="deterministic"):
     """Yield (chatbot, context_html, diag_html, session_id, session_state)."""
-    if not session_state:
+    # The State default is built once when the UI is constructed, so it
+    # carries no session id; every visitor gets their own id on their first
+    # message. (Before, all visitors shared one id and therefore one core
+    # session: crisis state and LLM history leaked between people.)
+    if not session_state or not session_state.get("session_id"):
         session_state = new_session_state()
 
     # Per-turn rephraser choice from the UI toggle. Passed down explicitly
@@ -2461,7 +2465,7 @@ with gr.Blocks(
     js=_CHATBOT_AUTOSCROLL_JS,
     delete_cache=(EXPORT_TTL_S, EXPORT_TTL_S),
 ) as demo:
-    initial_state = new_session_state()
+    initial_state = {**new_session_state(), "session_id": ""}
     session_state = gr.State(value=initial_state)
 
     # ---- Top bar (sticky) ----
