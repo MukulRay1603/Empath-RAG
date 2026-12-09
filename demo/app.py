@@ -2461,9 +2461,22 @@ _CHATBOT_AUTOSCROLL_JS = """
 }
 """
 
+# Gradio scopes the `css=` string, so rules aimed at its own outer wrappers
+# (.gradio-container, .main) inside @media blocks never match. This tiny
+# unscoped stylesheet goes in through `head` instead.
+_RESPONSIVE_HEAD = """<style>
+@media (max-width: 700px) {
+  .gradio-container, .gradio-container .main { padding-left: 12px !important; padding-right: 12px !important; }
+}
+@media (max-width: 420px) {
+  .gradio-container, .gradio-container .main { padding-left: 8px !important; padding-right: 8px !important; }
+}
+</style>"""
+
 with gr.Blocks(
     theme=theme,
     title="EmpathRAG Studio",
+    head=_RESPONSIVE_HEAD,
     css=APP_CSS,
     js=_CHATBOT_AUTOSCROLL_JS,
     delete_cache=(EXPORT_TTL_S, EXPORT_TTL_S),
