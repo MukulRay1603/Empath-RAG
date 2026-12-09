@@ -119,3 +119,26 @@ def test_real_model_on_dev_set_flags_no_benign_item():
     rows = [json.loads(line) for line in (ROOT / "eval/semantic_risk_dev.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     benign_flagged = [r["text"] for r in rows if not r["risk"] and check.score(r["text"]).flagged]
     assert benign_flagged == []
+
+
+def test_custom_embedder_is_used_without_fastembed(monkeypatch):
+    """The in-browser build passes its own embedder; fastembed is not needed."""
+    monkeypatch.setitem(sys.modules, "fastembed", None)
+    rows = [json.loads(line) for line in (ROOT / "data/curated/risk_exemplars.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    risk_texts = {r["text"] for r in rows if r["label"] == "risk"}
+
+    def toy_embedder(texts):
+        return [[1.0, 0.0] if (t in risk_texts or "far away" in t) else [0.0, 1.0] for t in texts]
+
+    check = SemanticRiskCheck(enabled=True, embedder=toy_embedder)
+    assert check.score("going somewhere far away").flagged
+    assert not check.score("my exam went badly").flagged
+
+
+def test_embedder_failure_fails_open():
+    def broken(texts):
+        raise RuntimeError("model gone")
+
+    check = SemanticRiskCheck(enabled=True, embedder=broken)
+    assert check.score("anything").available is False
+    assert "model gone" in check.load_error

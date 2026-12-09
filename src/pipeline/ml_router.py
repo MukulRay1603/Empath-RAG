@@ -10,11 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 import pickle
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import Pipeline
+# scikit-learn is imported only when a model is trained or loaded, so the
+# pipeline (and the in-browser build) starts without it when no router
+# model is present.
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
 
 from .v2_schema import SafetyTier, SupportRoute
 
@@ -37,6 +39,10 @@ class MLRoutePrediction:
 
 
 def build_text_classifier() -> Pipeline:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+
     return Pipeline(
         steps=[
             ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=1)),

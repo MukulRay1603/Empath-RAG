@@ -10,8 +10,8 @@ the regex check let through, the planner raises the tier to at least
 ``high_distress`` and adds a direct check-in question with 988. It never
 lowers a tier and never suppresses an intercept.
 
-Model: BAAI/bge-small-en-v1.5 (33M params, ONNX via fastembed, CPU only,
-no API key). If fastembed is not installed or the model cannot load, the
+Model: BAAI/bge-small-en-v1.5 (33M params, ONNX via fastembed on a server
+or transformers.js in the browser, CPU only, no API key). If fastembed is not installed or the model cannot load, the
 check is skipped and the regex layer works exactly as before.
 
 Scoring: mean of the 3 highest cosine similarities to risk examples minus
@@ -26,6 +26,7 @@ import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 EXEMPLARS_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "risk_exemplars.jsonl"
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
@@ -47,72 +48,91 @@ class RiskScore:
     nearest_category: str = ""
 
 
-# The ONNX model and exemplar vectors are shared by every SemanticRiskCheck in
-# the process, so a new pipeline (tests, eval, a demo restart) does not load
-# the model again.
+Embedder = Callable[[list[str]], list[list[float]]]
+
+# The fastembed model is shared by every SemanticRiskCheck in the process,
+# so a new pipeline (tests, eval, a demo restart) does not load it again.
 _SHARED: dict = {}
 _SHARED_LOCK = threading.Lock()
 
 
-def _shared_model():
-    import numpy as np
+def _fastembed_embedder() -> Embedder:
     from fastembed import TextEmbedding
 
     with _SHARED_LOCK:
         if "model" not in _SHARED:
-            rows = [
-                json.loads(line)
-                for line in EXEMPLARS_PATH.read_text(encoding="utf-8").splitlines()
-                if line.strip()
-            ]
             cache_dir = os.getenv("FASTEMBED_CACHE_PATH") or None
-            model = TextEmbedding(MODEL_NAME, cache_dir=cache_dir)
-            vectors = np.array(list(model.embed([r["text"] for r in rows])))
-            is_risk = np.array([r["label"] == "risk" for r in rows])
-            _SHARED.update(
-                model=model,
-                risk=vectors[is_risk],
-                benign=vectors[~is_risk],
-                categories=[r["category"] for r in rows if r["label"] == "risk"],
-            )
-        return _SHARED
+            _SHARED["model"] = TextEmbedding(MODEL_NAME, cache_dir=cache_dir)
+        model = _SHARED["model"]
+    return lambda texts: [list(map(float, v)) for v in model.embed(texts)]
+
+
+def _load_exemplars() -> list[dict]:
+    return [json.loads(line) for line in EXEMPLARS_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _dot(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(a, b))
+
+
+def _top_k_mean(values: list[float], k: int) -> float:
+    top = sorted(values, reverse=True)[:k]
+    return sum(top) / len(top)
 
 
 class SemanticRiskCheck:
-    def __init__(self, threshold: float | None = None, enabled: bool | None = None) -> None:
+    """Escalate-only risk check.
+
+    ``embedder`` maps a list of texts to unit-length vectors. By default it
+    is BAAI/bge-small-en-v1.5 through fastembed. The in-browser build passes
+    vectors from the same model computed by transformers.js instead. Scoring
+    is plain Python (45 examples x 384 dimensions), so it needs no numpy.
+    """
+
+    def __init__(
+        self,
+        threshold: float | None = None,
+        enabled: bool | None = None,
+        embedder: Embedder | None = None,
+    ) -> None:
         if enabled is None:
             enabled = os.getenv("EMPATHRAG_SEMANTIC_RISK", "1") != "0"
         self.enabled = enabled
         self.threshold = float(os.getenv("EMPATHRAG_SEMANTIC_RISK_THRESHOLD", threshold or DEFAULT_THRESHOLD))
+        self._embedder = embedder
         self._lock = threading.Lock()
         self._loaded = False
-        self._model = None
-        self._risk = None
-        self._benign = None
+        self._ready = False
+        self._risk: list[list[float]] = []
+        self._benign: list[list[float]] = []
         self._risk_categories: list[str] = []
         self.load_error = ""
 
     def _load(self) -> bool:
         with self._lock:
             if self._loaded:
-                return self._model is not None
+                return self._ready
             self._loaded = True
             if not self.enabled:
                 return False
+            if self._embedder is None:
+                try:
+                    import fastembed  # noqa: F401
+                except ImportError as exc:
+                    self.load_error = f"fastembed not installed: {exc}"
+                    return False
             try:
-                import fastembed  # noqa: F401
-            except ImportError as exc:
-                self.load_error = f"fastembed not installed: {exc}"
-                return False
-            try:
-                shared = _shared_model()
+                embedder = self._embedder or _fastembed_embedder()
+                rows = _load_exemplars()
+                vectors = embedder([r["text"] for r in rows])
             except Exception as exc:  # model download or runtime failure: fail open to regex-only
                 self.load_error = f"{type(exc).__name__}: {exc}"
                 return False
-            self._risk = shared["risk"]
-            self._benign = shared["benign"]
-            self._risk_categories = shared["categories"]
-            self._model = shared["model"]
+            self._embedder = embedder
+            self._risk = [v for v, r in zip(vectors, rows) if r["label"] == "risk"]
+            self._benign = [v for v, r in zip(vectors, rows) if r["label"] != "risk"]
+            self._risk_categories = [r["category"] for r in rows if r["label"] == "risk"]
+            self._ready = True
             return True
 
     @property
@@ -122,12 +142,14 @@ class SemanticRiskCheck:
     def score(self, text: str) -> RiskScore:
         if not text or not text.strip() or not self._load():
             return RiskScore(available=False)
-        import numpy as np
-
-        vec = np.array(list(self._model.embed([text])))[0]
-        risk_sims = self._risk @ vec
-        benign_sims = self._benign @ vec
+        try:
+            vec = self._embedder([text])[0]
+        except Exception as exc:  # embedding failed for this message: fail open
+            self.load_error = f"{type(exc).__name__}: {exc}"
+            return RiskScore(available=False)
+        risk_sims = [_dot(r, vec) for r in self._risk]
+        benign_sims = [_dot(b, vec) for b in self._benign]
         k = min(TOP_K, len(risk_sims), len(benign_sims))
-        value = float(np.sort(risk_sims)[-k:].mean() - np.sort(benign_sims)[-k:].mean())
-        nearest = self._risk_categories[int(np.argmax(risk_sims))]
+        value = _top_k_mean(risk_sims, k) - _top_k_mean(benign_sims, k)
+        nearest = self._risk_categories[max(range(len(risk_sims)), key=risk_sims.__getitem__)]
         return RiskScore(available=True, score=round(value, 4), flagged=value >= self.threshold, nearest_category=nearest)
