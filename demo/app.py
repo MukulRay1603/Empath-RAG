@@ -1236,6 +1236,7 @@ class FastDemoPipeline:
         user_message: str,
         audience_mode: str = "student",
         session_id: str = "demo",
+        use_llm: bool | None = None,
     ) -> dict:
         core_result = self.core.run_turn(
             message=user_message,
@@ -1243,6 +1244,7 @@ class FastDemoPipeline:
             audience_mode=audience_mode,
             resource_profile="umd",
             backend_mode="hybrid_ml",
+            use_llm=use_llm,
         ).to_dict()
         return self._enrich_result(core_result)
 
@@ -1251,6 +1253,7 @@ class FastDemoPipeline:
         user_message: str,
         audience_mode: str = "student",
         session_id: str = "demo",
+        use_llm: bool | None = None,
     ):
         """Generator wrapping ``EmpathRAGCore.run_turn_streaming``.
 
@@ -1263,6 +1266,7 @@ class FastDemoPipeline:
             audience_mode=audience_mode,
             resource_profile="umd",
             backend_mode="hybrid_ml",
+            use_llm=use_llm,
         ):
             kind = event[0]
             if kind == "token":
@@ -2515,9 +2519,9 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
     if not session_state:
         session_state = new_session_state()
 
-    # Per-turn override of the rephraser. The UI toggle picks "deterministic"
-    # or "llm"; we set the env var the rephraser reads. Done before pipeline.run.
-    os.environ["EMPATHRAG_REPHRASER_ENABLED"] = "1" if rephrase_mode == "llm" else "0"
+    # Per-turn rephraser choice from the UI toggle. Passed down explicitly
+    # (never via os.environ) so concurrent visitors cannot affect each other.
+    use_llm = rephrase_mode == "llm"
 
     emotion_history = session_state["emotion_history"]
     session_id = session_state["session_id"]
@@ -2592,7 +2596,8 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
         elif use_real_streaming:
             result = None
             for ev in active_pipeline.run_streaming(
-                message, audience_mode=audience_mode or "student", session_id=session_id
+                message, audience_mode=audience_mode or "student", session_id=session_id,
+                use_llm=use_llm,
             ):
                 if ev[0] == "token":
                     chat_history[-1] = (message, ev[1])
@@ -2609,7 +2614,8 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
             session_state["conv_history"] = session_state.get("conv_history", [])
         else:
             result = active_pipeline.run(
-                message, audience_mode=audience_mode or "student", session_id=session_id
+                message, audience_mode=audience_mode or "student", session_id=session_id,
+                use_llm=use_llm,
             )
             session_state["tracker_history"] = session_state.get("tracker_history", []) + [result["emotion"]]
             session_state["conv_history"] = session_state.get("conv_history", [])
@@ -2735,6 +2741,33 @@ def _support_plan_started_at(session_state):
         return None
 
 
+# Support-plan exports contain the student's own words, so they live in one
+# private temp folder and are deleted after EXPORT_TTL_S seconds. Gradio's own
+# upload/serve cache (voice clips, served copies) is purged on the same
+# schedule via gr.Blocks(delete_cache=...).
+EXPORT_TTL_S = int(os.getenv("EMPATHRAG_EXPORT_TTL_S", "600"))
+
+
+def _export_dir() -> Path:
+    import tempfile
+
+    d = Path(tempfile.gettempdir()) / "empathrag_exports"
+    d.mkdir(exist_ok=True)
+    return d
+
+
+def _purge_old_exports() -> None:
+    import time as _time
+
+    cutoff = _time.time() - EXPORT_TTL_S
+    for f in _export_dir().glob("empathrag_support_plan_*"):
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+        except OSError:
+            pass
+
+
 def export_support_plan_md(session_state):
     """Markdown support plan — for internal review / our dev use."""
     from pipeline.support_plan import build_support_plan_markdown
@@ -2745,7 +2778,8 @@ def export_support_plan_md(session_state):
     md = build_support_plan_markdown(turn_log, started_at=_support_plan_started_at(session_state))
     sid_short = (session_state or {}).get("session_id", "session")[:8]
     stamp = _dt.datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    fd, path = tempfile.mkstemp(prefix=f"empathrag_support_plan_{sid_short}_{stamp}_", suffix=".md")
+    _purge_old_exports()
+    fd, path = tempfile.mkstemp(prefix=f"empathrag_support_plan_{sid_short}_{stamp}_", suffix=".md", dir=_export_dir())
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(md)
     return gr.update(value=path, visible=True)
@@ -2762,7 +2796,8 @@ def export_support_plan_pdf(session_state):
     stamp = _dt.datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     try:
         from pipeline.support_plan import build_support_plan_pdf
-        fd, path = tempfile.mkstemp(prefix=f"empathrag_support_plan_{sid_short}_{stamp}_", suffix=".pdf")
+        _purge_old_exports()
+        fd, path = tempfile.mkstemp(prefix=f"empathrag_support_plan_{sid_short}_{stamp}_", suffix=".pdf", dir=_export_dir())
         os.close(fd)
         build_support_plan_pdf(turn_log, path, started_at=_support_plan_started_at(session_state))
         return gr.update(value=path, visible=True)
@@ -2958,7 +2993,13 @@ _CHATBOT_AUTOSCROLL_JS = """
 }
 """
 
-with gr.Blocks(theme=theme, title="EmpathRAG Studio", css=APP_CSS, js=_CHATBOT_AUTOSCROLL_JS) as demo:
+with gr.Blocks(
+    theme=theme,
+    title="EmpathRAG Studio",
+    css=APP_CSS,
+    js=_CHATBOT_AUTOSCROLL_JS,
+    delete_cache=(EXPORT_TTL_S, EXPORT_TTL_S),
+) as demo:
     initial_state = new_session_state()
     session_state = gr.State(value=initial_state)
 

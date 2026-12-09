@@ -611,6 +611,13 @@ class ResponseRephraser:
     def enabled(self) -> bool:
         return os.getenv("EMPATHRAG_REPHRASER_ENABLED", "0") != "0"
 
+    def is_enabled(self, use_llm: bool | None = None) -> bool:
+        """Per-request choice wins; otherwise fall back to the env default.
+
+        The demo passes use_llm per request so one visitor's toggle can never
+        switch LLM calls on for another visitor's session."""
+        return self.enabled if use_llm is None else bool(use_llm)
+
     def rephrase(
         self,
         user_message: str,
@@ -620,9 +627,10 @@ class ResponseRephraser:
         force_deterministic: bool = False,
         history: list[dict] | None = None,
         skip_safety_check: bool = False,
+        use_llm: bool | None = None,
     ) -> RephraseResult:
         """Always returns a safe response. Falls back to template on any failure."""
-        if force_deterministic or not self.enabled:
+        if force_deterministic or not self.is_enabled(use_llm):
             return RephraseResult(
                 response=template_response,
                 provider_name="deterministic",
@@ -703,6 +711,7 @@ class ResponseRephraser:
         force_deterministic: bool = False,
         history: list[dict] | None = None,
         skip_safety_check: bool = False,
+        use_llm: bool | None = None,
     ) -> Iterator[tuple]:
         """Streaming variant. Yields events:
 
@@ -718,7 +727,7 @@ class ResponseRephraser:
         If every provider fails, the final ``RephraseResult`` carries the
         deterministic template — the consumer should swap to it.
         """
-        if force_deterministic or not self.enabled:
+        if force_deterministic or not self.is_enabled(use_llm):
             yield ("final", RephraseResult(
                 response=template_response,
                 provider_name="deterministic",

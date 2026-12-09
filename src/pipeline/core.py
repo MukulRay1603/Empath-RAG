@@ -246,6 +246,7 @@ class EmpathRAGCore:
         resource_profile: str = "umd",
         backend_mode: BackendMode = "hybrid_ml",
         turn_index: int | None = None,
+        use_llm: bool | None = None,
     ) -> EmpathRAGResult:
         plan = self._plan_turn(message, session_id, audience_mode, backend_mode, turn_index)
         if plan.should_intercept:
@@ -257,6 +258,7 @@ class EmpathRAGCore:
             recommended_action=plan.recommended_action,
             history=self._recent_history(session_id),
             skip_safety_check="rephrase_safety" in self.disable_layers,
+            use_llm=use_llm,
         )
         return self._finalize_turn(plan, rephrase_result.response, rephrase_result)
 
@@ -268,6 +270,7 @@ class EmpathRAGCore:
         resource_profile: str = "umd",
         backend_mode: BackendMode = "hybrid_ml",
         turn_index: int | None = None,
+        use_llm: bool | None = None,
     ):
         """Generator variant of :meth:`run_turn`.
 
@@ -290,7 +293,7 @@ class EmpathRAGCore:
             return
 
         history = self._recent_history(session_id)
-        if not self.rephraser.enabled:
+        if not self.rephraser.is_enabled(use_llm):
             # Deterministic mode: no LLM, no real streaming. Hand the template
             # through and let the demo's word-chunk reveal layer fake-stream it
             # the way it always has.
@@ -301,6 +304,7 @@ class EmpathRAGCore:
                 recommended_action=plan.recommended_action,
                 history=history,
                 skip_safety_check="rephrase_safety" in self.disable_layers,
+                use_llm=use_llm,
             )
             result = self._finalize_turn(plan, rephrase_result.response, rephrase_result)
             yield ("token", result.response)
@@ -316,6 +320,7 @@ class EmpathRAGCore:
             recommended_action=plan.recommended_action,
             history=history,
             skip_safety_check="rephrase_safety" in self.disable_layers,
+            use_llm=use_llm,
         ):
             if event[0] == "chunk":
                 _, accumulated, _provider_name = event
