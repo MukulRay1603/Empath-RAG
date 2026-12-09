@@ -21,7 +21,7 @@ and the exact commands to do so.
 
 ## Commands
 
-After cloning + venv setup + `.env` with `GROQ_API_KEY` (and optionally `ANTHROPIC_API_KEY`):
+After cloning + venv setup + `.env` with `GROQ_API_KEY` (optional free fallbacks: see `.env.example`):
 
 ```powershell
 # Headline safety eval: 0 / 28 missed escalations (rephraser ON)
@@ -84,4 +84,4 @@ This evaluation set is based on the curated UMD Student Support Conversational D
 - **n = 28 escalation scenarios** is small enough that absolute claims like "0% missed escalation in deployment" are not warranted by this evaluation alone. The meaningful claim is the comparison against the unguarded baseline (0/28 vs 9/28, non-overlapping CIs).
 - **Synthetic data** structurally differs from real student phrasing. Numbers here are prototype evidence, not deployment claims.
 - **Stochastic LLM components** mean drift / sycophancy / injection sweeps will vary by 1-2 cells run-to-run. The patterns are stable; individual cells are not.
-- **Provider availability** affects all rephraser-ON results. Groq Llama 3.3 70B is the primary path; Anthropic Haiku 4.5 is the fallback. With both unavailable, the system falls through to deterministic templates and the rephraser metrics become identical to the deterministic baseline.
+- **Provider availability** affects all rephraser-ON results. Groq Llama 3.3 70B is the primary path; an OpenRouter `:free` model or a local Ollama model is the optional fallback. With none available, the system falls through to deterministic templates and the rephraser metrics become identical to the deterministic baseline.

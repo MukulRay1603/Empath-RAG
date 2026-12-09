@@ -14,8 +14,8 @@ For the underlying compliance gap analysis, see
 | Data | Where it goes | Who can read it | How long it lasts |
 |---|---|---|---|
 | Your message text | Browser → local server → Groq Llama 3.3 70B (US-based, commercial) | Engineers running the server; Groq's commercial-tier logs (~30 days per their policy) | Until the server is restarted (browser state); Groq retention separate |
-| Voice recording (if used) | Browser microphone → local server → Groq Whisper turbo | Same as above | Same as above; audio file deleted from server after transcription |
-| Conversation history | Browser session state only | Only you in your browser tab; no server-side database | Cleared when you click "New conversation" or close the browser tab |
+| Voice recording (if used) | Browser microphone → local server → Groq Whisper turbo | Same as above | Same as above; audio is purged from the server's upload cache after 10 minutes |
+| Conversation history | Browser session state, plus the last few turns in server memory for context | Only you in your browser tab; no server-side database | Cleared when you click "New conversation"; server memory evicts the oldest sessions |
 | Diagnostic metadata (route, tier, latency) | Local server in-memory only | Engineer running the server | Until server restart |
 | Support Plan export | Your local downloads folder | Only you, unless you share it | Forever, on your device, until you delete it |
 
@@ -27,7 +27,7 @@ party unless you explicitly download a Support Plan and choose to share it.**
 1. You type or speak a message in your browser.
 2. The browser sends it over your network connection to the EmpathRAG server.
 3. The server runs **Stage-1 safety check** locally (no network call) to look for crisis language.
-4. If the message is a crisis disclosure, the server returns a deterministic crisis-response template that includes 988 and UMD Counseling Center contacts. **The crisis message never leaves the server.** The language model is not called.
+4. If the message is a crisis disclosure, the server returns a deterministic crisis-response template that includes 988 and UMD Counseling Center contacts. **The crisis message never leaves the server.** The language model is not called, and crisis turns are excluded from the history sent to the model on later turns.
 5. If not crisis, the server runs a **route classifier** (locally; no network call) to decide which support topic this is.
 6. The server picks a **planner template** for that route and stage of the conversation.
 7. If LLM rephrasing is enabled, the server sends to Groq Llama 3.3 70B (over the internet, to api.groq.com):
@@ -45,7 +45,7 @@ party unless you explicitly download a Support Plan and choose to share it.**
 - Your name, email, or any other identifier — unless you type one into a message.
 - Your IP address — only as a routing detail of the HTTPS connection itself; not stored beyond that.
 - Any clinical record, terpconnect identity, or UMD-internal data.
-- Voice audio after transcription completes — the temp file is deleted.
+- Voice audio or downloaded support plans for longer than 10 minutes; both are purged from the server after that.
 
 ## What IS sent to Groq
 

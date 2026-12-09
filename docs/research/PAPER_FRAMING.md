@@ -243,7 +243,7 @@ It explicitly forbids:
 The orchestrator (`ResponseRephraser`) tries providers in order:
 
 1. **GroqProvider** — Llama 3.3 70B versatile via Groq's OpenAI-compatible API. Primary path; ~600ms per turn.
-2. **AnthropicProvider** — Claude Haiku 4.5 via the Messages API. Fallback if Groq fails or rejects on safety grounds.
+2. **OpenRouterProvider / OllamaProvider** (added Dec 2026) — optional free fallbacks: an OpenRouter `:free` model or a local Ollama model. The May 2026 runs used a paid fallback that has since been removed.
 3. **MockProvider** — testing only.
 
 `DeterministicProvider` is intentionally **not** in the iterating list. If it were, it would always succeed and mask any real LLM failure as if the user had selected deterministic mode. Instead, when every LLM provider fails, the orchestrator returns `provider_name="deterministic_fallback"` with the actual last error surfaced in diagnostics, so failures are not silent.
