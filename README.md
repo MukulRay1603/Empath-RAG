@@ -4,8 +4,8 @@ emoji: 🛡️
 colorFrom: green
 colorTo: indigo
 sdk: gradio
-sdk_version: 4.44.1
-python_version: "3.10"
+sdk_version: 6.33.0
+python_version: "3.11"
 app_file: app.py
 pinned: false
 short_description: Guarded RAG support navigator for UMD students
@@ -19,7 +19,7 @@ short_description: Guarded RAG support navigator for UMD students
 
 [![CI](https://github.com/MukulRay1603/Empath-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/MukulRay1603/Empath-RAG/actions/workflows/ci.yml)
 &nbsp;
-[![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 &nbsp;
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
@@ -162,7 +162,6 @@ More detail, and the gaps that a real deployment would have to close: [`docs/res
 - **Small, author-written eval sets.** No real student conversations and no clinician review yet.
 - **Regex crisis detection.** It is fast, auditable and has no network dependency, but it can only catch phrasings someone thought to write down. A learned classifier as a second check is on the roadmap.
 - **English only, UMD only.** The registry and routes are specific to the University of Maryland.
-- **Gradio 4.44.1.** The UI is pinned to an older Gradio release with known security advisories; upgrading is the top open item in the audit.
 - **Not a compliant deployment.** No BAA-covered LLM provider, no authentication and no persistence layer.
 
 ## Credits

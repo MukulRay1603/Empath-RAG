@@ -4,31 +4,19 @@
 # actually import at runtime. For the full training/baseline stack
 # (RoBERTa, DeBERTa, Mistral, FAISS, etc.), use requirements-dev.txt.
 
-# Demo UI
-gradio==4.44.1
+# Demo UI. Gradio 6 removed the old pins this file used to need for
+# huggingface_hub, pydantic, fastapi and starlette (Gradio 4.44.1 broke with
+# their newer releases), so those now resolve from gradio's own constraints.
+gradio==6.33.0
 
-# gradio 4.44.1 still imports HfFolder, which was removed in huggingface_hub 1.0.
-# Pin to the 0.x line so the resolver does not pull 1.x from the HF Spaces base
-# image (which installs huggingface_hub>=0.30 with no upper bound).
-huggingface_hub>=0.30,<1.0
-
-# Pydantic 2.11+ emits JSON schemas with `additionalProperties: true` (boolean),
-# which the gradio_client 1.3.0 bundled with gradio 4.44.1 cannot parse — it
-# crashes with "TypeError: argument of type 'bool' is not iterable" the first
-# time the API info endpoint is hit. Pinning to 2.10.6 keeps schemas as dicts.
-pydantic==2.10.6
-
-# Starlette 1.0 dropped the old `TemplateResponse(name, context)` positional
-# signature in favor of `TemplateResponse(request, name, context)`. Gradio
-# 4.44.1 still calls the old signature, so the context dict gets passed as
-# the template name and jinja2 raises "unhashable type: 'dict'". Pin both
-# fastapi and starlette to versions matching what gradio 4.44.1 was tested on.
-fastapi==0.115.5
-starlette==0.41.3
+# Security floors for transitive packages (pip-audit, Dec 2026). Both fixed
+# releases need Python 3.11+, which is why the project targets 3.11.
+pillow>=13.0
+filelock>=4.3
 
 # Hybrid route classifier (TF-IDF + logistic regression).
 # Loose lower bounds so the resolver picks wheels compatible with the
-# Python version configured in the README YAML (currently 3.10).
+# Python version configured in the README YAML (currently 3.11).
 scikit-learn>=1.3,<2.0
 scipy>=1.11,<2.0
 numpy>=1.26,<3.0
