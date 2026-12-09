@@ -1822,7 +1822,7 @@ pipeline_lock = threading.Lock()
 pipeline = None
 
 
-def get_pipeline() -> EmpathRAGPipeline:
+def get_pipeline():
     global pipeline
     if pipeline is None:
         if DEMO_BACKEND == "real":

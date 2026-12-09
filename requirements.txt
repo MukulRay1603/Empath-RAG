@@ -37,7 +37,7 @@ numpy>=1.26,<3.0
 pandas>=2.0,<3.0
 
 # Support-plan PDF export (uses bundled DejaVu font for Unicode)
-fpdf2==2.8.4
+fpdf2==2.8.8
 matplotlib>=3.7,<4.0
 
 # Local development convenience (.env loading)
@@ -48,3 +48,4 @@ requests>=2.31
 
 # Progress bars (used by some scripts)
 tqdm>=4.67
+
