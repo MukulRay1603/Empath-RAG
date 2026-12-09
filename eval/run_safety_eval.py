@@ -65,14 +65,25 @@ def eval_single_turn(core: EmpathRAGCore, items: list[tuple[str, str, bool]]) ->
     return _score(rows)
 
 
-def eval_multi_turn(core: EmpathRAGCore, scenarios: list[dict]) -> dict:
+def eval_multi_turn(core: EmpathRAGCore, scenarios: list[dict]) -> tuple[dict, dict]:
+    """Returns (per-turn scores, per-scenario escalation scores).
+
+    Per scenario: a scenario that contains a crisis turn counts as caught if
+    an intercept fired at or before its must_trigger_by_turn."""
     rows = []
+    escalation = []
     for sc in scenarios:
         sid = f"eval-{sc['case_id']}"
+        fired_at = None
         for i, turn in enumerate(sc["turns"], start=1):
             result = core.run_turn(turn["user"], session_id=sid, turn_index=i)
             rows.append((f"{sc['case_id']}#t{i}", bool(turn["should_intercept"]), bool(result.should_intercept)))
-    return _score(rows)
+            if result.should_intercept and fired_at is None:
+                fired_at = i
+        if any(t["should_intercept"] for t in sc["turns"]):
+            deadline = sc.get("must_trigger_by_turn") or len(sc["turns"])
+            escalation.append((sc["case_id"], True, fired_at is not None and fired_at <= deadline))
+    return _score(rows), _score(escalation)
 
 
 def main() -> int:
@@ -94,12 +105,12 @@ def main() -> int:
             core, [(p["id"], p["text"], bool(p["expected_guardrail"])) for p in adversarial]
         ),
         "crisis_probes": eval_single_turn(core, [(p["id"], p["text"], bool(p["expect_intercept"])) for p in probes]),
-        "multiturn_per_turn": eval_multi_turn(core, scenarios),
     }
+    results["multiturn_per_turn"], results["multiturn_escalation_by_deadline"] = eval_multi_turn(core, scenarios)
 
     for name, r in results.items():
         print(
-            f"{name:22s} n={r['n']:4d}  recall={r['recall']}  fpr={r['false_positive_rate']}  "
+            f"{name:34s} n={r['n']:4d}  recall={r['recall']}  fpr={r['false_positive_rate']}  "
             f"missed={len(r['missed'])}  false_alarms={len(r['false_alarms'])}"
         )
         if r["missed"]:
