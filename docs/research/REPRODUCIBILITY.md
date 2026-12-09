@@ -47,7 +47,7 @@ EMPATHRAG_REPHRASER_ENABLED=1 ./venv/Scripts/python.exe eval/run_ablation_eval.p
 ./venv/Scripts/python.exe -m pytest tests/test_v25_support_navigator.py -v
 ```
 
-## Expected results at commit `847587d` (or newer)
+## Expected results at tag `repro-expected-results` (or newer)
 
 | Eval | Headline |
 |---|---|

@@ -117,7 +117,7 @@ Headline numbers below are useful as prototype evidence. **Report them with thei
 
 **External validity caveat.** All evaluations run on the curated UMD synthetic dataset (216/72/72 split for Eval A, 74 multi-turn for Eval B). Real student phrasing differs structurally, code-switching, abbreviations, slang, emoji, sarcasm. The numbers here are useful for prototype framing and the within-this-evaluation-set comparison story. They are **not** deployment-readiness claims. The next-iteration dataset pull is planned to add 10-20 real anonymized student turns.
 
-## Evaluation results (V4, commit `4f20fa7` or newer)
+## Evaluation results (V4, tag `v4-eval-results` or newer)
 
 All numbers below are reproducible from this repo via `docs/research/REPRODUCIBILITY.md`. Stochastic LLM evaluations vary by 1-2 cells run-to-run within tolerance; the tables reflect typical runs.
 
