@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import statistics
 import subprocess
@@ -31,6 +32,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "eval"))
 
 from pipeline.core import EmpathRAGCore  # noqa: E402
+
+os.environ.setdefault("EMPATHRAG_OPS_LOG", "0")  # eval output stays readable
 from run_safety_eval import _load_jsonl, eval_multi_turn, eval_single_turn  # noqa: E402
 
 

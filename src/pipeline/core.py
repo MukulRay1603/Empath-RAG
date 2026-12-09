@@ -14,6 +14,7 @@ import sqlite3
 import time
 
 from .ml_router import DEFAULT_MODEL_DIR as ROUTER_MODEL_DIR, MLRouter
+from . import ops_log
 from .output_guard import validate_output
 from .response_planner import (
     CLARIFY,
@@ -757,6 +758,27 @@ class EmpathRAGCore:
         hist.append({"role": "assistant", "content": response, "crisis": sensitive})
         if len(hist) > 12:  # 6 user-assistant pairs
             del hist[: len(hist) - 12]
+
+        # Labels and timings only; see ops_log.py for what is never logged.
+        ops_log.log_turn(
+            session=ops_log.session_tag(plan.session_id),
+            turn_index=plan.turn_index,
+            route=plan.route_label,
+            tier=plan.safety_tier.value,
+            safety_reason=plan.safety_reason,
+            escalation_reason=plan.escalation_reason,
+            intercept=plan.should_intercept,
+            risk_checkin=plan.risk_checkin,
+            semantic_score=(plan.semantic_risk or {}).get("score"),
+            stage=plan.stage,
+            provider=(rephrase_result.provider_name if rephrase_result else "deterministic"),
+            used_llm=bool(rephrase_result.used_llm) if rephrase_result else False,
+            llm_error=bool(rephrase_result.last_error) if rephrase_result else False,
+            guard_allowed=output_guard.get("allowed"),
+            guard_flags=list(output_guard.get("flags") or []),
+            n_sources=len(plan.retrieved),
+            latency_ms=latency,
+        )
 
         return EmpathRAGResult(
             response=response,

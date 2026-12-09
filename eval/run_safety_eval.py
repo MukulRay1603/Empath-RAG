@@ -35,6 +35,8 @@ os.environ["EMPATHRAG_REPHRASER_ENABLED"] = "0"
 
 from pipeline.core import EmpathRAGCore  # noqa: E402
 
+os.environ.setdefault("EMPATHRAG_OPS_LOG", "0")  # eval output stays readable
+
 
 def _load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
