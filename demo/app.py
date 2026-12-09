@@ -1978,6 +1978,19 @@ def _stream_chunks(full_text: str):
     yield full_text
 
 
+def _user_turns(chat_history) -> int:
+    """Number of user messages in a messages-format chat history."""
+    count = 0
+    for m in chat_history or []:
+        role = m.get("role") if isinstance(m, dict) else getattr(m, "role", None)
+        count += role == "user"
+    return count
+
+
+def _assistant(text: str) -> dict:
+    return {"role": "assistant", "content": text}
+
+
 def respond(message, chat_history, session_state, audience_mode, rephrase_mode="deterministic"):
     """Yield (chatbot, context_html, diag_html, session_id, session_state)."""
     # The State default is built once when the UI is constructed, so it
@@ -1993,7 +2006,7 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
 
     emotion_history = session_state["emotion_history"]
     session_id = session_state["session_id"]
-    turn_count = len(chat_history)
+    turn_count = _user_turns(chat_history)
 
     if not message.strip():
         yield (
@@ -2006,7 +2019,7 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
         return
 
     # Show user msg + typing dots immediately, with provisional "thinking" arc.
-    chat_history = list(chat_history) + [(message, TYPING_HTML)]
+    chat_history = list(chat_history or []) + [{"role": "user", "content": message}, _assistant(TYPING_HTML)]
     provisional = {
         "conversation_stage": "listen",
         "route_label": "",
@@ -2068,7 +2081,7 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
                 use_llm=use_llm,
             ):
                 if ev[0] == "token":
-                    chat_history[-1] = (message, ev[1])
+                    chat_history[-1] = _assistant(ev[1])
                     yield (
                         chat_history,
                         provisional_context,
@@ -2122,7 +2135,7 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
         # Tokens were already streamed into the bubble. Yield once more with
         # the final body (in case the output guard corrected it post-stream)
         # plus the now-populated context + diagnostics.
-        chat_history[-1] = (message, full_response)
+        chat_history[-1] = _assistant(full_response)
         yield (
             chat_history,
             context_html,
@@ -2132,7 +2145,7 @@ def respond(message, chat_history, session_state, audience_mode, rephrase_mode="
         )
     else:
         for partial in _stream_chunks(full_response):
-            chat_history[-1] = (message, partial)
+            chat_history[-1] = _assistant(partial)
             yield (
                 chat_history,
                 context_html,
@@ -2474,11 +2487,7 @@ _RESPONSIVE_HEAD = """<style>
 </style>"""
 
 with gr.Blocks(
-    theme=theme,
     title="EmpathRAG Studio",
-    head=_RESPONSIVE_HEAD,
-    css=APP_CSS,
-    js=_CHATBOT_AUTOSCROLL_JS,
     delete_cache=(EXPORT_TTL_S, EXPORT_TTL_S),
 ) as demo:
     initial_state = {**new_session_state(), "session_id": ""}
@@ -2550,10 +2559,8 @@ with gr.Blocks(
             chatbot = gr.Chatbot(
                 elem_classes=["er-chat"],
                 show_label=False,
-                bubble_full_width=False,
                 avatar_images=None,
-                show_share_button=False,
-                show_copy_button=True,
+                buttons=["copy"],
                 sanitize_html=False,
                 # Pixel height — Gradio's native sizing parameter. The chatbot
                 # scrolls internally past this height. Composer/dock flow
@@ -2734,4 +2741,4 @@ if __name__ == "__main__":
             print(f"  - {_p.name}: {'available' if _p.available() else 'unavailable'}")
     except Exception as _e:
         print(f"[rephraser] probe failed: {_e}")
-    demo.launch(share=SHARE_DEMO)
+    demo.launch(share=SHARE_DEMO, theme=theme, css=APP_CSS, js=_CHATBOT_AUTOSCROLL_JS, head=_RESPONSIVE_HEAD)
