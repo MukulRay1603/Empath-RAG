@@ -158,3 +158,10 @@ def test_demo_visitors_get_separate_sessions():
     core = demo_app.get_pipeline().core
     assert visitor_b["session_id"] not in core.post_crisis_followup or \
         core.post_crisis_followup[visitor_b["session_id"]][0] == 0
+
+
+@pytest.mark.parametrize("text", ["I failed my midterm and my future is over", "honestly it's over", "I'm through"])
+def test_sentences_ending_in_over_are_not_treated_as_cut_off(text):
+    from pipeline.core import _is_incomplete_message
+
+    assert not _is_incomplete_message(text)

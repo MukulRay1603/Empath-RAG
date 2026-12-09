@@ -1052,7 +1052,9 @@ def _recommended_action(route: str, safety_tier: str) -> str:
 _INCOMPLETE_TERMINAL_WORDS = frozenset({
     # Prepositions
     "to", "for", "with", "about", "of", "on", "at", "by", "from", "into",
-    "over", "under", "between", "without", "through", "during",
+    "under", "between", "without", "during",
+    # "over" and "through" are left out: "my future is over", "it's over",
+    # "I'm through" are complete (and often distressed) sentences.
     # Conjunctions / subordinators
     "and", "but", "or", "because", "if", "when", "while", "though",
     "although", "since", "until", "whereas",
