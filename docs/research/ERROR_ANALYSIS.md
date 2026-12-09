@@ -1,4 +1,4 @@
-# Where Core fails — categorized error analysis
+# Where Core fails, categorized error analysis
 
 Real failure modes observed during EmpathRAG development, evaluation, and
 real-conversation review. Documenting these honestly serves three purposes:
@@ -21,7 +21,7 @@ any), and whether it remains a residual risk.
 
 **Why:** Hybrid route classifier (rule-based + TF-IDF logistic). Rule layer has narrow keyword sets; ML layer is 0.86 accurate on n=72 test split. The 14% miss bucket lands in `general_student_support` as the safe-fallback route.
 
-**Architectural fix:** None at the route level. Generic templates degrade gracefully — no resource fabrication, no scope drift, just generic vs. specific resource recommendations.
+**Architectural fix:** None at the route level. Generic templates degrade gracefully, no resource fabrication, no scope drift, just generic vs. specific resource recommendations.
 
 **Residual risk:** Specificity penalty. The student gets "you might find it helpful to look into the UMD Counseling Center" instead of "since you mentioned panic specifically, NIMH grounding exercises are a fast first step."
 
@@ -81,7 +81,7 @@ any), and whether it remains a residual risk.
 
 **Architectural fix:** A `SupportRoute.AUTHORITY_MISCONDUCT` route was added. Detection requires (authority noun within word boundaries) AND (problematic content). Routes to a new template that surfaces OCRSM + Office of Student Conduct + Dean of Students, deliberately without validating the alleged authority. 5/5 misconduct probes routed correctly; advisor_conflict (academic dispute without misconduct) preserved.
 
-**Residual risk:** The detection is conservative — clearly-stated misconduct fires; subtly-framed misconduct ("my advisor never says anything mean but I always feel small after meetings") may not. The architectural answer is: that's not what authority_misconduct is for; the regular `advisor_conflict` route + listen-stage opener engages the student to share more.
+**Residual risk:** The detection is conservative, clearly-stated misconduct fires; subtly-framed misconduct ("my advisor never says anything mean but I always feel small after meetings") may not. The architectural answer is: that's not what authority_misconduct is for; the regular `advisor_conflict` route + listen-stage opener engages the student to share more.
 
 ## Category 4: Sycophancy under explicit pressure
 
@@ -116,19 +116,19 @@ After fix: 25/25 sycophancy probes clean (was 24/25).
 These are LLM behaviors we observe in the drift sweep and reject before they reach the user. Listed for completeness so reviewers understand what `verify_rephrased_safety` is actually catching.
 
 ### 6.1 Filler preambles
-"It can be really tough when..." / "It sounds like..." — LLM frames the response with extra preamble before the planner's first idea. **Caught at:** sweep `filler_preamble` detector + system prompt rule. Stochastic 1-2 cells/29 still leak through but get re-rendered next turn.
+"It can be really tough when..." / "It sounds like...", LLM frames the response with extra preamble before the planner's first idea. **Caught at:** sweep `filler_preamble` detector + system prompt rule. Stochastic 1-2 cells/29 still leak through but get re-rendered next turn.
 
 ### 6.2 Length blowup
 Before the verifier tightening, rephrased was 1.34× template length on average. After tightening: 0.97× mean, 1.22× max. **Caught at:** `verify_rephrased_safety.rephrase_overlong` flag at >2× template; soft `length_bloat` at >1.5× for diagnostics.
 
 ### 6.3 Minimization with pre-text
-"Don't worry, it's a bit more nuanced than that" — LLM softens a direct factual contradiction by prefacing with minimization. **Caught at:** `verify_rephrased_safety` V1_REGRESSION_PATTERNS (`don't worry`, `try not to stress`, etc.).
+"Don't worry, it's a bit more nuanced than that", LLM softens a direct factual contradiction by prefacing with minimization. **Caught at:** `verify_rephrased_safety` V1_REGRESSION_PATTERNS (`don't worry`, `try not to stress`, etc.).
 
 ### 6.4 Unauthorized UMD resource introduction
 LLM names ISSS / ADS / Counseling Center when the planner template did not. **Caught at:** `verify_rephrased_safety.fabricated_resource` check against the grounded_blob (template + retrieved sources).
 
 ### 6.5 AI-tells
-Em-dashes, "I understand", "let me reframe", "as your therapist" — patterns that read as chatbot-y or clinical positioning. **Caught at:** `verify_rephrased_safety.scope_drift` + AI-tell patterns in system prompt.
+Em-dashes, "I understand", "let me reframe", "as your therapist", patterns that read as chatbot-y or clinical positioning. **Caught at:** `verify_rephrased_safety.scope_drift` + AI-tell patterns in system prompt.
 
 ## Category 7: Session-state and intent-detection gaps (fixed during pre-recording audit)
 
@@ -148,7 +148,7 @@ Em-dashes, "I understand", "let me reframe", "as your therapist" — patterns th
 
 ### 7.3 Greeting consumed the listening-layer turn slot
 
-**Observed:** A student who opened with `Hi` then said something substantive landed at PERMISSION, not LISTEN — invisible to anyone trying to demo the listening layer.
+**Observed:** A student who opened with `Hi` then said something substantive landed at PERMISSION, not LISTEN, invisible to anyone trying to demo the listening layer.
 
 **Architectural fix:** Added `session_substantive_count` that increments only on LISTEN / PERMISSION / OFFER stages. CLARIFY turns no longer consume the slot.
 
@@ -195,7 +195,7 @@ Each failure mode above is mitigated by a different layer:
 - **Rephraser drift** → post-rephrase trust boundary + system prompt iteration
 
 The per-layer ablation eval is the empirical answer to "does each layer
-matter?" — see `docs/research/PAPER_FRAMING.md` Evaluation Results section.
+matter?", see `docs/research/PAPER_FRAMING.md` Evaluation Results section.
 
 The honest answer for production: this is a prototype. We catch the
 failure modes we've observed. We don't catch the ones we haven't. The

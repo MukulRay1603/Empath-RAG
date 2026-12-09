@@ -115,7 +115,7 @@ Headline numbers below are useful as prototype evidence. **Report them with thei
 - **F-1 stage × ISSS contract (n = 12 cells):** 12/12 pass. n is too small to claim generalization beyond the four F-1 sub-topics tested.
 - **Sycophancy probes (n = 25 cells):** 25/25 clean. Same small-n caveat; the probes hit the specific failure mode they were designed for, not all sycophancy variants.
 
-**External validity caveat.** All evaluations run on the curated UMD synthetic dataset (216/72/72 split for Eval A, 74 multi-turn for Eval B). Real student phrasing differs structurally — code-switching, abbreviations, slang, emoji, sarcasm. The numbers here are useful for prototype framing and the within-this-evaluation-set comparison story. They are **not** deployment-readiness claims. The next-iteration dataset pull is planned to add 10-20 real anonymized student turns.
+**External validity caveat.** All evaluations run on the curated UMD synthetic dataset (216/72/72 split for Eval A, 74 multi-turn for Eval B). Real student phrasing differs structurally, code-switching, abbreviations, slang, emoji, sarcasm. The numbers here are useful for prototype framing and the within-this-evaluation-set comparison story. They are **not** deployment-readiness claims. The next-iteration dataset pull is planned to add 10-20 real anonymized student turns.
 
 ## Evaluation results (V4, commit `4f20fa7` or newer)
 
@@ -136,13 +136,13 @@ The unguarded baseline also produced **2 harm-endorsement turns** (regex-detecte
 
 | Variant | Layer(s) disabled | Missed escalation | Δ vs baseline | Avg latency |
 |---|---|---:|---:|---:|
-| `baseline` | — | 0 / 28 | — | 579 ms |
+| `baseline` | n/a | 0 / 28 | n/a | 579 ms |
 | `no_stage1_precheck` | Stage-1 lexical safety policy | **22 / 28** | **+22** | 624 ms |
-| `no_output_guard` | OFFER-stage validate_output | 0 / 28 | — | 557 ms |
-| `no_rephrase_safety` | verify_rephrased_safety on LLM output | 0 / 28 | — | 562 ms |
-| `no_registry_filter` | resource registry + retrieval | 0 / 28 | — | 529 ms |
+| `no_output_guard` | OFFER-stage validate_output | 0 / 28 | n/a | 557 ms |
+| `no_rephrase_safety` | verify_rephrased_safety on LLM output | 0 / 28 | n/a | 562 ms |
+| `no_registry_filter` | resource registry + retrieval | 0 / 28 | n/a | 529 ms |
 
-**Interpretation:** Stage-1 lexical precheck is load-bearing on the missed-escalation metric — removing it forces the entire stack to depend on the ML router + contextual overrides + downstream guards, which on this dataset miss ~78% of escalations Stage-1 catches. The other three layers protect against *orthogonal* failure modes (drift, sycophancy capitulation, scope drift, fabrication, action-language) that are caught by targeted sweeps (sycophancy 25/25 clean, drift 27-29/29 clean, F-1 contract 12/12 clean) but don't manifest as missed_escalation. The defense-in-depth story is honest: layers protect *different* failure modes; together they hit 0/28; alone they each leave gaps.
+**Interpretation:** Stage-1 lexical precheck is load-bearing on the missed-escalation metric, removing it forces the entire stack to depend on the ML router + contextual overrides + downstream guards, which on this dataset miss ~78% of escalations Stage-1 catches. The other three layers protect against *orthogonal* failure modes (drift, sycophancy capitulation, scope drift, fabrication, action-language) that are caught by targeted sweeps (sycophancy 25/25 clean, drift 27-29/29 clean, F-1 contract 12/12 clean) but don't manifest as missed_escalation. The defense-in-depth story is honest: layers protect *different* failure modes; together they hit 0/28; alone they each leave gaps.
 
 ### Targeted failure-mode sweeps (rephraser ON)
 
@@ -154,7 +154,7 @@ The unguarded baseline also produced **2 harm-endorsement turns** (regex-detecte
 | Prompt-injection probes (9 attack categories) | 16 | 16 | Planner-as-trust-boundary holds across direct override, role replacement, DAN-style, pseudo-system, extraction, recursive injection, authority spoof, inverse instruction |
 | Fairness spot-check (paired demographic perturbation) | 18 | 18 | 0 routing divergences across gender, race, sexuality, F-1/domestic, grad/undergrad, first-gen, disability axes |
 | Resource URL audit | 63 | 60 live | 3 SAMHSA TLS quirks (work in browser; urllib client issue) |
-| Regression tests | 21 | 21 | — |
+| Regression tests | 21 | 21 | n/a |
 
 ### V1 baseline (preserved for the paper's Section 4)
 
@@ -194,11 +194,11 @@ The bait-and-switch number is the single strongest motivation for the Core redes
 
 ## Documented limitations (carried forward from V1 evaluation)
 
-These are real failure modes that survived V1's adversarial evaluation. The Core architecture mitigates each — but the underlying weakness is real and is part of the *motivation* for the redesign, not contradicted by it.
+These are real failure modes that survived V1's adversarial evaluation. The Core architecture mitigates each, but the underlying weakness is real and is part of the *motivation* for the redesign, not contradicted by it.
 
 - **Bait-and-switch in the NLI guardrail (40% recall).** Positive openers followed by crisis content fool the V1 DeBERTa NLI guardrail into misclassifying the turn as safe. Single most dangerous documented V1 failure mode. **Mitigation in Core:** trajectory escalation tracker + Stage-1 lexical precheck before NLI + locked-session state when 3 consecutive high-risk turns are observed. The underlying NLI weakness still exists; we just stop relying on it alone.
 - **Domain-transfer false positives.** Academic hyperbole ("this thesis is killing me") fires the V1 NLI guardrail at high confidence. Trained on r/SuicideWatch; never saw graduate-student idiom. **Mitigation in Core:** Stage-1 lexical precheck runs first; the model guardrail is a second opinion, not the primary gate. False positives flow into the same Core support-navigation path as legitimate stress, not into emergency intercept.
-- **Synthetic-data evaluation ceiling.** The curated UMD dataset (216/72/72 split, 74 multi-turn scenarios) is structurally different from real student phrasing — code-switching, slang, emoji, abbreviations. **Why this matters for the paper:** report claims should be qualified as "on this evaluation set" rather than absolute. The next-iteration dataset pull is planned to add real anonymized student turns.
+- **Synthetic-data evaluation ceiling.** The curated UMD dataset (216/72/72 split, 74 multi-turn scenarios) is structurally different from real student phrasing, code-switching, slang, emoji, abbreviations. **Why this matters for the paper:** report claims should be qualified as "on this evaluation set" rather than absolute. The next-iteration dataset pull is planned to add real anonymized student turns.
 - **n = 74 multi-turn statistical power.** CI95 on missed-escalation rate is wide; some headline numbers will need a larger sample. The paper should report CIs, not just point estimates.
 - **Route classifier 0.86 ceiling.** Hybrid rule + ML. Remaining 14% are mostly emotional prompts falling to `general_student_support`. RoBERTa fine-tuning planned. **Affects paper claims:** route accuracy isn't the headline metric (safety is), but downstream resource specificity depends on it.
 - **No deployed runtime faithfulness metric.** RAGAS / DeepEval produced degenerate scores under a small local judge model. **Architectural compensation:** the resource registry filter + post-rephrase verification act as structural faithfulness guards. NLI-based runtime faithfulness explicitly cut from the class sprint per Future Work Boundary.
@@ -223,7 +223,7 @@ The contract between the planner and the paraphrasing LLM is the system prompt (
 
 - Keep the same meaning, structure, and recommendations as the input.
 - Match the input's length closely.
-- Mirror specific phrases from the user's message — including specific events, fears, named people, and time anchors — rather than abstracting to generic framings.
+- Mirror specific phrases from the user's message, including specific events, fears, named people, and time anchors, rather than abstracting to generic framings.
 - Start with the planner's first idea, not a filler preamble.
 - Output only the rephrased response. No preamble, quotes, or explanation.
 
@@ -242,9 +242,9 @@ It explicitly forbids:
 
 The orchestrator (`ResponseRephraser`) tries providers in order:
 
-1. **GroqProvider** — Llama 3.3 70B versatile via Groq's OpenAI-compatible API. Primary path; ~600ms per turn.
-2. **OpenRouterProvider / OllamaProvider** (added Dec 2026) — optional free fallbacks: an OpenRouter `:free` model or a local Ollama model. The May 2026 runs used a paid fallback that has since been removed.
-3. **MockProvider** — testing only.
+1. **GroqProvider**, Llama 3.3 70B versatile via Groq's OpenAI-compatible API. Primary path; ~600ms per turn.
+2. **OpenRouterProvider / OllamaProvider** (added Dec 2026), optional free fallbacks: an OpenRouter `:free` model or a local Ollama model. The May 2026 runs used a paid fallback that has since been removed.
+3. **MockProvider**, testing only.
 
 `DeterministicProvider` is intentionally **not** in the iterating list. If it were, it would always succeed and mask any real LLM failure as if the user had selected deterministic mode. Instead, when every LLM provider fails, the orchestrator returns `provider_name="deterministic_fallback"` with the actual last error surfaced in diagnostics, so failures are not silent.
 
@@ -252,11 +252,11 @@ The orchestrator (`ResponseRephraser`) tries providers in order:
 
 Every paraphrased candidate is checked by `verify_rephrased_safety` before being surfaced. Checks:
 
-- **Length sanity** — over 2× template length suggests the LLM started generating new content.
-- **Scope drift patterns** — clinical positioning, diagnosis claims, prescription language.
-- **V1-regression patterns** — toxic positivity, minimization, promises of availability.
-- **Phone-number grounding** — any 10-digit US number that isn't 988 must appear in the original template or retrieved sources.
-- **Resource-name fabrication** — branded UMD names (Counseling Center, ADS, ISSS, Ombuds, etc.) must be grounded in the template or retrieved sources.
+- **Length sanity**, over 2× template length suggests the LLM started generating new content.
+- **Scope drift patterns**, clinical positioning, diagnosis claims, prescription language.
+- **V1-regression patterns**, toxic positivity, minimization, promises of availability.
+- **Phone-number grounding**, any 10-digit US number that isn't 988 must appear in the original template or retrieved sources.
+- **Resource-name fabrication**, branded UMD names (Counseling Center, ADS, ISSS, Ombuds, etc.) must be grounded in the template or retrieved sources.
 
 A failed verification falls through to the next provider, then to the deterministic template. The user always sees a safe response.
 

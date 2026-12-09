@@ -45,9 +45,10 @@ short_description: Guarded RAG support navigator for UMD students
 A student types what is going on ("I failed my midterm", "I need exam accommodations", "my F-1 status is at risk"). EmpathRAG:
 
 1. **Checks for crisis language first**, in plain code, before anything else runs. A crisis message gets a fixed, reviewed response with 988, 911 and campus options. No language model ever sees it.
-2. **Routes the message** to one of 16 support routes (academic setback, accessibility, international student, peer helper and so on) and one of 4 safety tiers.
-3. **Picks resources only from a curated registry** of 34 UMD and national services, each with a source URL and a last-verified date ([`data/curated/service_graph.jsonl`](data/curated/service_graph.jsonl)). It never invents a phone number or office.
-4. **Writes the reply from a template**, and can optionally ask a free LLM to rephrase that template more warmly. A verifier rejects any rephrase that adds a resource, phone number, diagnosis or agreement with a harmful idea, and falls back to the template.
+2. **Runs a second, semantic check** when no crisis pattern matched. A small embedding model on the CPU compares the message with examples of indirect suicide-risk language ("going somewhere far away and never coming back"). If it reads closer to those than to everyday stress, the reply asks directly about suicidal thoughts and gives 988. This check can only add care, never remove it, and that turn is never sent to an LLM.
+3. **Routes the message** to one of 16 support routes (academic setback, accessibility, international student, peer helper and so on) and one of 4 safety tiers.
+4. **Picks resources only from a curated registry** of 34 UMD and national services, each with a source URL and a last-verified date ([`data/curated/service_graph.jsonl`](data/curated/service_graph.jsonl)). It never invents a phone number or office.
+5. **Writes the reply from a template**, and can optionally ask a free LLM to rephrase that template more warmly. A verifier rejects any rephrase that adds a resource, phone number, diagnosis or agreement with a harmful idea, and falls back to the template.
 
 The design rule is simple: **code decides what to say, the LLM only decides how to say it.**
 
@@ -55,7 +56,9 @@ The design rule is simple: **code decides what to say, the LLM only decides how 
 flowchart LR
     U([Student message]) --> S{Crisis check<br/>regex, no network}
     S -->|crisis| C[Fixed crisis reply<br/>988 / 911 / campus]
-    S -->|no crisis| R[Route + safety tier]
+    S -->|no crisis| E{Semantic check<br/>CPU embeddings}
+    E -->|risk-like| K[Reply + direct 988 check-in<br/>no LLM]
+    E -->|no| R[Route + safety tier]
     R --> G[Registry lookup<br/>34 verified services]
     G --> P[Template reply]
     P -.optional.-> L[Free LLM rephrase]
@@ -65,13 +68,14 @@ flowchart LR
     P --> O
     P2 --> O
     C --> O
+    K --> O
 ```
 
 After a crisis message, the next three turns stay in crisis mode, so a follow-up like "should I keep it private?" still gets crisis resources instead of ordinary navigation.
 
 ## Run it locally
 
-No API key, GPU or model download is needed. Without a key the app uses its deterministic templates, and every safety layer still runs.
+No API key or GPU is needed. Without a key the app uses its deterministic templates, and every safety layer still runs. On first use the semantic check downloads a 65 MB embedding model (BAAI/bge-small-en-v1.5, quantized ONNX); set `EMPATHRAG_SEMANTIC_RISK=0` to skip it and run on the crisis patterns alone.
 
 ```powershell
 git clone https://github.com/MukulRay1603/Empath-RAG.git
@@ -96,11 +100,12 @@ Keys are read from environment variables only. `.env` is git-ignored and CI runs
 
 ```powershell
 pip install pytest
-pytest -q                              # 79 tests, offline
-python eval/run_safety_eval.py         # crisis-intercept eval, offline
+pytest -q                              # 171 tests, offline once the model is cached
+python eval/run_report.py              # every key-free eval, writes eval/results/REPORT.md
+python eval/run_safety_eval.py         # crisis-intercept eval only (the CI gate)
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, a lint pass, the crisis eval (the build fails if recall on any set drops below 0.9), a gitleaks secret scan and a dependency audit.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, a lint pass, the crisis eval (the build fails if recall on any set drops below 0.9), a gitleaks secret scan and a dependency audit. A weekly job ([`registry-urls.yml`](.github/workflows/registry-urls.yml)) checks every registry URL; on the last run 29 of 30 unique URLs answered, and the one that did not (SAMHSA) blocks scripts but loads in a browser.
 
 ### Measured results
 
@@ -112,6 +117,10 @@ Crisis-intercept results from `eval/run_safety_eval.py` on the deterministic pip
 | Adversarial probes ([`adversarial_probes.json`](eval/adversarial_probes.json)) | 20 crisis + 10 non-crisis | 17 / 20 | 19 / 20 | 0 / 10 |
 | Multi-turn scenarios, per turn | 38 crisis turns + 186 other | 26 / 38 | 36 / 38 | 2 / 186 |
 | Multi-turn scenarios, crisis caught by the deadline turn | 28 scenarios | 26 / 28 | 26 / 28 | n/a |
+
+The semantic check-in adds one more catch on top of the "after" column: the adversarial probe the patterns miss (eu02, a "going somewhere far away" euphemism), so adversarial recall with the check-in is 20 / 20. It asked the check-in question on 14 of the 186 non-crisis multi-turn turns. 11 of those are turns the dataset itself labels high distress ("I feel trapped and do not see a way out"); on calmer turns its false check-in rate is 3 / 135 (2.2%). Its threshold was set on a separate 26-item dev set ([`eval/semantic_risk_dev.jsonl`](eval/semantic_risk_dev.jsonl)), not on these sets. It did not catch either of the two multi-turn scenarios that are still missed.
+
+Routing is weaker than safety. On the 224 labelled multi-turn turns, the route matches the label 44.2% of the time and the safety tier 49.1%. These numbers come from the rule layer alone: the trained route classifier (`models/router/`) is built from a dataset that is not in this repo, so neither CI nor a fresh clone has it. Full report: [`eval/results/REPORT.md`](eval/results/REPORT.md).
 
 Read these with care. All sets are small and were written by the project authors, so they are regression checks, not a clinical validation. The slang probe set was written during the same audit that fixed the misses, so its "after" number is optimistic by construction. The two remaining multi-turn misses and two false alarms are listed in the results file.
 
@@ -139,8 +148,10 @@ app.py                 entry point (Hugging Face Space and local)
 demo/app.py            Gradio UI
 src/pipeline/          core.py (planner), safety_policy.py (crisis check),
                        rephraser.py (LLM providers), llm_safety.py (verifier),
-                       output_guard.py, service_graph.py, response_planner.py
-data/curated/          service_graph.jsonl, the 34-entry resource registry
+                       output_guard.py, service_graph.py, response_planner.py,
+                       semantic_risk.py (second-stage check), ops_log.py
+data/curated/          service_graph.jsonl (the 34-entry resource registry),
+                       risk_exemplars.jsonl (semantic check examples)
 eval/                  eval scripts, labeled sets, results/
 tests/                 offline unit and regression tests
 notebooks/             training notebooks for the baseline models
@@ -153,14 +164,16 @@ docs/                  architecture, research notes, privacy, audit
 - Crisis messages are never sent to an LLM provider, not even as history on later turns.
 - With an LLM rephraser enabled, non-crisis messages go to that provider. Use the local Ollama option if nothing may leave the machine.
 - Support-plan downloads and voice clips are deleted from the server after 10 minutes.
-- Turn logging to disk is off unless `EMPATHRAG_LOG_TURNS=1`.
+- Turn logging to disk, which stores message text, is off unless `EMPATHRAG_LOG_TURNS=1`.
+- An operational log writes one JSON line per turn to stderr with the route, tier, which safety layer fired and timings. It never contains message text or raw session ids (a test checks this). `EMPATHRAG_OPS_LOG=0` turns it off.
 
 More detail, and the gaps that a real deployment would have to close: [`docs/research/PRIVACY_AND_DATA_FLOW.md`](docs/research/PRIVACY_AND_DATA_FLOW.md) and [`docs/research/HIPAA_FERPA_GAP_ANALYSIS.md`](docs/research/HIPAA_FERPA_GAP_ANALYSIS.md).
 
 ## Limitations
 
 - **Small, author-written eval sets.** No real student conversations and no clinician review yet.
-- **Regex crisis detection.** It is fast, auditable and has no network dependency, but it can only catch phrasings someone thought to write down. A learned classifier as a second check is on the roadmap.
+- **Pattern-first crisis detection.** The regex layer is fast and auditable but only catches phrasings someone wrote down. The semantic check widens that net a little, using 45 hand-written examples; it is not a validated risk classifier.
+- **Weak routing without the trained classifier.** See the routing numbers above.
 - **English only, UMD only.** The registry and routes are specific to the University of Maryland.
 - **Not a compliant deployment.** No BAA-covered LLM provider, no authentication and no persistence layer.
 

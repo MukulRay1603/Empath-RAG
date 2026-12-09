@@ -67,11 +67,11 @@ tolerances above. Deterministic-template evaluations are stable across runs.
 
 ## What's intentionally untracked
 
-- **Internal dataset folders** — teammate dataset deliveries are not the repo's to redistribute.
-- **`data/curated/indexes/`** — FAISS index + SQLite metadata, regenerable from `resources_seed.jsonl`.
-- **`models/router/`** — ML router artifacts (TF-IDF vectorizer + logistic regression), regenerable via `eval/train_ml_router.py` once the labeled dataset is present.
-- **`.env`** — API keys.
-- **Generated eval reports** under `eval/sweep_*.md`, `eval/ablation_*.md`, `eval/unguarded_*.md`, `eval/audit_*.md` — regenerable from the scripts.
+- **Internal dataset folders**: teammate dataset deliveries are not the repo's to redistribute.
+- **`data/curated/indexes/`**: FAISS index + SQLite metadata, regenerable from `resources_seed.jsonl`.
+- **`models/router/`**: ML router artifacts (TF-IDF vectorizer + logistic regression), regenerable via `eval/train_ml_router.py` once the labeled dataset is present. That dataset (`eval/empathrag_core_supervised.csv`) is built by `eval/prepare_karthik_dataset.py` from files that are not in the repo, so a fresh clone routes with rules alone.
+- **`.env`**: API keys.
+- **Generated eval reports** under `eval/sweep_*.md`, `eval/ablation_*.md`, `eval/unguarded_*.md`, `eval/audit_*.md`: regenerable from the scripts.
 
 See `.gitignore` for the exhaustive list and the rationale per pattern.
 

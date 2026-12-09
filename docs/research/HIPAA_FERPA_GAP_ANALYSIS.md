@@ -43,11 +43,11 @@ to HIPAA's privacy and security rules.
 
 | Requirement | Current state | Gap |
 |---|---|---|
-| Access control | None — local demo runs on http:// 127.0.0.1 with no auth | **Hard blocker** for deployment. |
+| Access control | None, local demo runs on http:// 127.0.0.1 with no auth | **Hard blocker** for deployment. |
 | Audit controls | Optional `EMPATHRAG_LOG_TURNS=1` writes raw user text to JSONL | **Gap.** Logs PHI in plain text if enabled. |
 | Encryption in transit | Local: http; deployed: depends on reverse proxy | **Gap.** Requires TLS termination + HTTPS-only. |
 | Encryption at rest | session_message_history is in-memory; support plan PDF is written unencrypted to OS temp | **Gap.** OS temp dirs are often world-readable on multi-user systems. |
-| Workforce training | N/A — no workforce | **N/A.** |
+| Workforce training | N/A, no workforce | **N/A.** |
 | Incident response | No documented IRP | **Gap.** |
 | Backup / contingency | No designed plan | **Gap.** |
 
@@ -59,7 +59,7 @@ Not applicable until breach risk exists; once deployed, would need to be address
 
 | Requirement | Current state | Gap |
 |---|---|---|
-| Annual notification of FERPA rights | N/A — not a school yet | **Gap if deployed by UMD.** |
+| Annual notification of FERPA rights | N/A, not a school yet | **Gap if deployed by UMD.** |
 | Records access by parents (under 18) / students | Support plan export exists; no formal records system | **Partial.** |
 | Consent before disclosure of education records | No consent flow today | **Gap.** Any disclosure (e.g., to a counselor) needs documented consent. |
 | Directory information opt-out | N/A | **N/A.** |
@@ -68,7 +68,7 @@ Not applicable until breach risk exists; once deployed, would need to be address
 
 ### Tier 1: bare minimum for an IRB-light pilot (probably 3-6 months of work)
 
-1. **Custom LLM provider with BAA.** Replace Groq with Azure OpenAI (signs BAA for $$$$), AWS Bedrock (BAA available), or self-hosted Llama 3.3 on UMD-controlled infra. Cost goes from ~$0.0005/turn to ~$0.05-0.10/turn — 100x increase.
+1. **Custom LLM provider with BAA.** Replace Groq with Azure OpenAI (signs BAA for $$$$), AWS Bedrock (BAA available), or self-hosted Llama 3.3 on UMD-controlled infra. Cost goes from ~$0.0005/turn to ~$0.05-0.10/turn, 100x increase.
 2. **TLS-terminated reverse proxy.** Cloudflare in front, https-only.
 3. **Auth via terpconnect SSO** so student identity is known and access-controlled.
 4. **Server-side session storage with encryption at rest.** Postgres or similar; encrypt user-message columns; access logged.
@@ -94,7 +94,7 @@ Not applicable until breach risk exists; once deployed, would need to be address
 
 - The architecture is HIPAA-compatible in design (deterministic planner, no PHI required for routing, all retrieval is from a fixed verified registry, no learned-from-users behavior).
 - Crisis intercept never touches the LLM, so PHI in crisis messages never leaves UMD if the LLM provider is the only off-network dependency.
-- The Support Plan export is student-controlled — no automatic sharing.
+- The Support Plan export is student-controlled, no automatic sharing.
 - Server-side persistence is currently zero by design (browser-state only).
 
 These are starting positions, not compliance claims. They make a future

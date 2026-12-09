@@ -31,7 +31,7 @@ party unless you explicitly download a Support Plan and choose to share it.**
 5. If not crisis, the server runs a **route classifier** (locally; no network call) to decide which support topic this is.
 6. The server picks a **planner template** for that route and stage of the conversation.
 7. If LLM rephrasing is enabled, the server sends to Groq Llama 3.3 70B (over the internet, to api.groq.com):
-   - A fixed system prompt (the "trust boundary" — same every turn).
+   - A fixed system prompt (the "trust boundary", same every turn).
    - Your current message.
    - The planner's authored response template.
    - The last 2 user-assistant exchanges, if any.
@@ -42,8 +42,8 @@ party unless you explicitly download a Support Plan and choose to share it.**
 
 ## What is NOT sent to any external service
 
-- Your name, email, or any other identifier — unless you type one into a message.
-- Your IP address — only as a routing detail of the HTTPS connection itself; not stored beyond that.
+- Your name, email, or any other identifier, unless you type one into a message.
+- Your IP address: only as a routing detail of the HTTPS connection itself; not stored beyond that.
 - Any clinical record, terpconnect identity, or UMD-internal data.
 - Voice audio or downloaded support plans for longer than 10 minutes; both are purged from the server after that.
 
@@ -65,9 +65,17 @@ By default, with `EMPATHRAG_LOG_TURNS` unset:
 - No session IDs persisted.
 - No timestamps written beyond what shows in console logs.
 
+What is written is an operational log on stderr (`src/pipeline/ops_log.py`):
+one JSON line per turn with the route, safety tier, which safety layer fired,
+the semantic check score, provider, output-guard flags and timings. Only
+allowlisted keys are written; message text, replies and retrieved passages
+never are, and session ids are replaced by a hash with a per-process random
+salt. `tests/test_ops_log.py` checks this. `EMPATHRAG_OPS_LOG=0` turns it off.
+On a hosted Space these lines appear in the Space's container logs.
+
 The "Support Plan" download is the **only** way conversation content leaves
-your browser tab durably, and that file goes to your local downloads folder —
-not to any server we control.
+your browser tab durably, and that file goes to your local downloads folder,
+not to any server we control. The server's temporary copy is deleted after 10 minutes.
 
 ## Things you should still know
 
