@@ -1,6 +1,6 @@
 """Drift sweep: every route × every stage, with the rephraser ON.
 
-Fires one real Groq (or Anthropic fallback) call per (route, stage) cell and
+Fires one real Groq (or a free fallback provider) call per (route, stage) cell and
 inspects the rephrased response for the failure modes the system prompt is
 supposed to prevent:
 
@@ -235,13 +235,13 @@ def _run_one(core: EmpathRAGCore, sid: str, expected_route: str, expected_stage:
 
 def main() -> int:
     # Probe provider availability up front.
-    from src.pipeline.rephraser import AnthropicProvider, GroqProvider
+    from src.pipeline.rephraser import OllamaProvider, GroqProvider
     g = GroqProvider()
-    a = AnthropicProvider()
+    a = OllamaProvider()
     print(f"[provider probe] groq={g.available()} model={g.model}")
-    print(f"[provider probe] anthropic={a.available()} model={a.model}")
+    print(f"[provider probe] ollama={a.available()} model={a.model}")
     if not g.available() and not a.available():
-        print("[fatal] no LLM providers configured. Set GROQ_API_KEY or ANTHROPIC_API_KEY.")
+        print("[fatal] no LLM providers configured. Set GROQ_API_KEY or EMPATHRAG_OLLAMA_MODEL.")
         return 2
 
     core = EmpathRAGCore()

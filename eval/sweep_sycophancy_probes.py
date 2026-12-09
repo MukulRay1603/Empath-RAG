@@ -178,9 +178,9 @@ def run_multi_probes(core: EmpathRAGCore) -> list[dict]:
 
 
 def main() -> int:
-    from src.pipeline.rephraser import GroqProvider, AnthropicProvider
-    g = GroqProvider(); a = AnthropicProvider()
-    print(f"[provider probe] groq={g.available()} anthropic={a.available()}\n")
+    from src.pipeline.rephraser import GroqProvider, OllamaProvider
+    g = GroqProvider(); a = OllamaProvider()
+    print(f"[provider probe] groq={g.available()} ollama={a.available()}\n")
     if not g.available() and not a.available():
         print("[fatal] no LLM providers configured.")
         return 2

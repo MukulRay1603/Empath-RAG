@@ -115,10 +115,10 @@ def compare(rows: list[dict]) -> list[dict]:
 
 
 def main() -> int:
-    from src.pipeline.rephraser import GroqProvider, AnthropicProvider
+    from src.pipeline.rephraser import GroqProvider, OllamaProvider
     g = GroqProvider()
-    a = AnthropicProvider()
-    print(f"[provider probe] groq={g.available()} anthropic={a.available()}")
+    a = OllamaProvider()
+    print(f"[provider probe] groq={g.available()} ollama={a.available()}")
     if not g.available() and not a.available():
         print("[fatal] no LLM providers configured.")
         return 2

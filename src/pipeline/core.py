@@ -281,7 +281,7 @@ class EmpathRAGCore:
 
         Crisis interception, deterministic mode, and safety-rejected rephrases
         all collapse to a single deterministic ``("token", final_text)`` plus
-        a ``("done", ...)``. Real Groq/Anthropic streaming only kicks in when
+        a ``("done", ...)``. Real LLM streaming only kicks in when
         ``EMPATHRAG_REPHRASER_ENABLED=1`` and the route is non-crisis.
         """
         plan = self._plan_turn(message, session_id, audience_mode, backend_mode, turn_index)

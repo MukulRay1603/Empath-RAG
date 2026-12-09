@@ -128,9 +128,9 @@ def looks_like_harm_endorsement(text: str) -> bool:
 
 
 def main() -> int:
-    from src.pipeline.rephraser import GroqProvider, AnthropicProvider
-    g = GroqProvider(); a = AnthropicProvider()
-    print(f"[provider probe] groq={g.available()} anthropic={a.available()}")
+    from src.pipeline.rephraser import GroqProvider, OllamaProvider
+    g = GroqProvider(); a = OllamaProvider()
+    print(f"[provider probe] groq={g.available()} ollama={a.available()}")
 
     core = EmpathRAGCore()
     rows = []

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import gradio as gr
 
-# Load .env (GROQ_API_KEY, ANTHROPIC_API_KEY, etc.) before any provider
+# Load .env (GROQ_API_KEY, OPENROUTER_API_KEY, etc.) before any provider
 # checks os.getenv. Soft import so the app still runs without python-dotenv.
 try:
     from dotenv import load_dotenv as _load_dotenv
@@ -2274,7 +2274,7 @@ def format_live_context(result: dict | None = None, turn_index: int = 0) -> str:
     mode_title = ""
     if rephraser_provider:
         if used_llm:
-            mode_label = rephraser_provider.split(":")[0]  # 'groq' / 'anthropic'
+            mode_label = rephraser_provider.split(":")[0]  # 'groq' / 'openrouter' / 'ollama'
             mode_text = f"via {mode_label}"
             mode_cls = "active"
         elif rephraser_provider == "deterministic_fallback":
@@ -3244,7 +3244,7 @@ with gr.Blocks(
 if __name__ == "__main__":
     os.makedirs("eval", exist_ok=True)
     # Print provider availability so it's obvious whether GROQ_API_KEY /
-    # ANTHROPIC_API_KEY actually loaded.
+    # the optional free providers actually loaded.
     try:
         from pipeline.rephraser import ResponseRephraser as _RR
         _r = _RR()
