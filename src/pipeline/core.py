@@ -13,7 +13,7 @@ from typing import Literal
 import sqlite3
 import time
 
-from .ml_router import MLRouter
+from .ml_router import DEFAULT_MODEL_DIR as ROUTER_MODEL_DIR, MLRouter
 from .output_guard import validate_output
 from .response_planner import (
     CLARIFY,
@@ -133,7 +133,7 @@ class EmpathRAGCore:
         curated_db_path: Path | str = Path("data/curated/indexes/metadata_curated.db"),
         retrieval_corpus: str = "curated_support",
         top_k: int = 5,
-        router_model_dir: Path | str = Path("models/router"),
+        router_model_dir: Path | str = ROUTER_MODEL_DIR,
         ml_confidence_threshold: float = 0.35,
         use_model_guardrail: bool | None = None,
         compute_ig_on_intercept: bool | None = None,

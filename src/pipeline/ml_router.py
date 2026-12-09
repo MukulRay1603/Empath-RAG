@@ -19,7 +19,8 @@ from sklearn.pipeline import Pipeline
 from .v2_schema import SafetyTier, SupportRoute
 
 
-DEFAULT_MODEL_DIR = Path("models/router")
+# Resolved from the repo root so the router loads from any working directory.
+DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "router"
 ROUTE_MODEL_PATH = DEFAULT_MODEL_DIR / "route_classifier.pkl"
 TIER_MODEL_PATH = DEFAULT_MODEL_DIR / "tier_classifier.pkl"
 
