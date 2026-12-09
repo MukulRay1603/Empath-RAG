@@ -1,0 +1,18 @@
+{
+  "name": "empathrag-web",
+  "private": true,
+  "version": "2.0.0",
+  "description": "EmpathRAG v2: the Python pipeline running in the browser with Pyodide and transformers.js",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "smoke": "node test/smoke.mjs",
+    "eval": "node test/browser_eval.mjs",
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@huggingface/transformers": "4.3.2",
+    "pyodide": "314.0.8"
+  }
+}

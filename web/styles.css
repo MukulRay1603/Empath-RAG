@@ -1,0 +1,264 @@
+/* EmpathRAG v2. Wayfinding: resources are direction signs. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/atkinson-hyperlegible-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f3f5f2;
+  --ink: #1f2a37;
+  --muted: #5b6b73;
+  --line: #d5dcd6;
+  --sign: #1d5c4d;
+  --sign-ink: #ffffff;
+  --signal: #e8b23a;
+  --student: #e3ebe6;
+  --measure: 40rem;
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-3: 2.25rem;
+  --step-5: 3.5rem;
+  --space: 1rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a { color: var(--sign); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip {
+  position: absolute; left: 0.5rem; top: -3rem; z-index: 10;
+  background: var(--ink); color: var(--paper); padding: 0.5rem 0.75rem;
+}
+.skip:focus { top: 0.5rem; }
+
+/* Crisis strip: the only use of the signal colour, always visible. */
+.crisis {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--signal);
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.crisis p {
+  margin: 0 auto; max-width: var(--measure);
+  padding: 0.6rem var(--space);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.crisis a { color: var(--ink); font-size: var(--step-0); }
+
+.masthead, main, .composer, .colophon {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding-left: var(--space);
+  padding-right: var(--space);
+}
+
+.masthead { padding-top: 2.5rem; }
+.masthead h1 {
+  margin: 0;
+  font-size: var(--step-5);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.lede {
+  margin: 0.75rem 0 0;
+  max-width: 34rem;
+  font-size: var(--step-1);
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+main { flex: 1; padding-top: 2rem; padding-bottom: 1rem; }
+
+/* Signs. The plate points right: the shape says "go this way". */
+.sign {
+  --notch: 1.1rem;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.85rem calc(var(--notch) + 1rem) 0.85rem 1rem;
+  border: 0;
+  background: var(--sign);
+  color: var(--sign-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%);
+  cursor: pointer;
+}
+.sign:hover { background: #164a3e; text-decoration: none; }
+.sign:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--signal); }
+
+.start h2 {
+  margin: 0 0 1rem;
+  font-size: var(--step-1);
+  font-weight: 400;
+  color: var(--muted);
+}
+.starters {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 0.6rem;
+}
+.starters li:nth-child(even) .sign--starter { width: 88%; }
+.starters li:nth-child(3n) .sign--starter { width: 94%; }
+
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+
+.turn-student {
+  justify-self: end;
+  max-width: 85%;
+  background: var(--student);
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  padding: 0.6rem 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.turn-reply { max-width: 100%; }
+.turn-reply p { margin: 0 0 0.75rem; }
+.turn-reply ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+.turn-reply li { margin-bottom: 0.35rem; }
+
+.turn-reply.is-crisis .reply-text {
+  border-left: 6px solid var(--signal);
+  padding-left: 0.9rem;
+}
+
+.signs { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.signs .sign { font-weight: 400; }
+.sign-title { display: block; font-weight: 700; }
+.sign-meta { display: block; font-size: var(--step--1); opacity: 0.85; }
+
+.pending { color: var(--muted); font-style: italic; }
+
+/* Composer pinned to the bottom of the viewport. */
+.composer {
+  position: sticky; bottom: 0; z-index: 4;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+.about {
+  border: 0; margin: 0 0 0.5rem; padding: 0;
+  display: flex; gap: 1rem; align-items: center;
+  font-size: var(--step--1);
+}
+.about legend { float: left; margin-right: 0.25rem; color: var(--muted); padding: 0; }
+.about label { display: inline-flex; gap: 0.35rem; align-items: center; cursor: pointer; }
+.about input { accent-color: var(--sign); width: 1.1rem; height: 1.1rem; margin: 0; }
+
+.row { display: flex; gap: 0.5rem; align-items: stretch; }
+textarea {
+  flex: 1;
+  min-height: 3.2rem;
+  resize: vertical;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.7rem;
+}
+textarea:disabled { background: var(--student); border-color: var(--line); }
+
+button { font: inherit; }
+#send {
+  border: 0; border-radius: 0.4rem;
+  padding: 0 1.25rem;
+  background: var(--ink); color: var(--paper);
+  font-weight: 700; cursor: pointer;
+}
+#send:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+
+.status { margin: 0.4rem 0 0; font-size: var(--step--1); color: var(--muted); min-height: 1.4em; }
+.status.is-warning { color: var(--ink); font-weight: 700; }
+
+.tools { display: flex; gap: 1.25rem; margin-top: 0.25rem; }
+.quiet {
+  border: 0; background: none; padding: 0.25rem 0;
+  color: var(--sign); text-decoration: underline; text-underline-offset: 0.15em;
+  cursor: pointer; font-size: var(--step--1);
+}
+.quiet:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+
+.colophon {
+  padding-top: 1.5rem; padding-bottom: 2.5rem;
+  font-size: var(--step--1); color: var(--muted);
+}
+.colophon p { margin: 0 0 0.6rem; max-width: 36rem; }
+.colophon strong { color: var(--ink); }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+
+@media (min-width: 48rem) {
+  :root { --space: 1.5rem; }
+  .masthead { padding-top: 4rem; }
+  .masthead h1 { font-size: 4.5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn-reply.is-new .signs .sign {
+    animation: slide-in 320ms ease-out both;
+  }
+  .turn-reply.is-new .signs li:nth-child(2) .sign { animation-delay: 60ms; }
+  .turn-reply.is-new .signs li:nth-child(3) .sign { animation-delay: 120ms; }
+}
+@keyframes slide-in {
+  from { transform: translateX(-0.75rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .sign { border: 2px solid CanvasText; clip-path: none; }
+}
+
+/* Once a conversation starts, the masthead steps back. */
+body.has-chat .masthead { padding-top: 1rem; }
+body.has-chat .masthead h1 { font-size: var(--step-3); }
+body.has-chat .lede { display: none; }

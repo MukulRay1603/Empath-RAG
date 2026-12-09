@@ -132,3 +132,7 @@ docs_local/
 EmpathRAG_HF_Demo_DeploySS.png
 .venv*/
 .fastembed-cache/
+
+# v2 web build
+web/node_modules/
+web/dist/

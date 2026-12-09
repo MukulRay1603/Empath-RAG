@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
-  "commit": "29bd7ec",
+  "commit": "2e87bda",
   "python": "3.11.8",
   "semantic_status": "on",
   "ml_router_status": "not found, routes come from the rule layer alone (models/router is built by eval/train_ml_router.py from a dataset that is not in the repo)",
@@ -225,8 +225,8 @@
         10
       ]
     ],
-    "latency_ms_p50": 5.6,
-    "latency_ms_p95": 7.4,
+    "latency_ms_p50": 7.1,
+    "latency_ms_p95": 9.7,
     "turns": 224
   }
 }

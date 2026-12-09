@@ -23,7 +23,7 @@ short_description: Guarded RAG support navigator for UMD students
 &nbsp;
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-HF%20Space-FACC15?style=for-the-badge)](https://mukulray-empathrag.hf.space/)
+[![Open the app](https://img.shields.io/badge/Open%20the%20app-runs%20in%20your%20browser-1D5C4D?style=for-the-badge)](https://mukulray1603.github.io/Empath-RAG/)
 &nbsp;
 [![Demo Video](https://img.shields.io/badge/Demo%20Video-5%20min-5eead4?style=for-the-badge)](https://drive.google.com/file/d/14CB76OgVmZz8VqtBolKRJYSGh28BbSqL/view?usp=sharing)
 &nbsp;
@@ -31,7 +31,7 @@ short_description: Guarded RAG support navigator for UMD students
 &nbsp;
 [![Project Files](https://img.shields.io/badge/Project%20Files-Drive-a78bfa?style=for-the-badge)](https://drive.google.com/drive/folders/1K8XwWcfzWt8mXcAtVojVP8xZHFCO1_4V?usp=sharing)
 
-<sub>The live demo runs on a free Hugging Face Space that sleeps when idle; the first load can take a minute.</sub>
+<sub>Version 2 runs entirely in your browser: nothing you type is sent to a server. The first visit downloads about 63 MB.</sub>
 
 </div>
 
@@ -73,6 +73,20 @@ flowchart LR
 
 After a crisis message, the next three turns stay in crisis mode, so a follow-up like "should I keep it private?" still gets crisis resources instead of ordinary navigation.
 
+## Version 2: the whole pipeline in your browser
+
+The public app is a static site ([`web/`](web/)) on GitHub Pages. It runs the same Python pipeline as everything else in this repo, inside the visitor's browser:
+
+- **Pyodide** runs the unchanged `src/pipeline` code, so the crisis patterns, routing and templates are the same code the tests check.
+- **transformers.js** computes the semantic check's embeddings with the same model.
+- **Everything is served from one origin** and the page's Content-Security-Policy allows no other host, so what a student types never leaves their device. There is no server to pay for or wake up, later visits load from the browser's cache, and there is no LLM in the public version.
+
+The Gradio app below is still the way to try the optional LLM rephraser.
+
+Why not a server: on 2026-12-09, Hugging Face's docs say new Gradio and Docker Spaces need a paid plan, and the free server tiers checked (Render, Koyeb, Fly.io, Railway, Cloud Run) either sleep with roughly a minute to wake, cap RAM at 512 MB, or ask for a card. A static site has none of those limits. Sources are in [`docs/AUDIT_2026-12.md`](docs/AUDIT_2026-12.md).
+
+The first version of the project (open retrieval with RoBERTa, DeBERTa, FAISS and Mistral 7B) is kept on the [`legacy-v1`](https://github.com/MukulRay1603/Empath-RAG/tree/legacy-v1) branch.
+
 ## Run it locally
 
 No API key or GPU is needed. Without a key the app uses its deterministic templates, and every safety layer still runs. On first use the semantic check downloads a 65 MB embedding model (BAAI/bge-small-en-v1.5, quantized ONNX); set `EMPATHRAG_SEMANTIC_RISK=0` to skip it and run on the crisis patterns alone.
@@ -105,6 +119,13 @@ python eval/run_report.py              # every key-free eval, writes eval/result
 python eval/run_safety_eval.py         # crisis-intercept eval only (the CI gate)
 ```
 
+The browser build has its own checks (Node 18 or newer):
+
+```powershell
+cd web; npm ci; npm run build; npm run smoke
+node test/browser_eval.mjs             # the same safety eval, run on the browser build
+```
+
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, a lint pass, the crisis eval (the build fails if recall on any set drops below 0.9), a gitleaks secret scan and a dependency audit. A weekly job ([`registry-urls.yml`](.github/workflows/registry-urls.yml)) checks every registry URL; on the last run 29 of 30 unique URLs answered, and the one that did not (SAMHSA) blocks scripts but loads in a browser.
 
 ### Measured results
@@ -118,7 +139,7 @@ Crisis-intercept results from `eval/run_safety_eval.py` on the deterministic pip
 | Multi-turn scenarios, per turn | 38 crisis turns + 186 other | 26 / 38 | 36 / 38 | 2 / 186 |
 | Multi-turn scenarios, crisis caught by the deadline turn | 28 scenarios | 26 / 28 | 26 / 28 | n/a |
 
-The semantic check-in adds one more catch on top of the "after" column: the adversarial probe the patterns miss (eu02, a "going somewhere far away" euphemism), so adversarial recall with the check-in is 20 / 20. It asked the check-in question on 14 of the 186 non-crisis multi-turn turns. 11 of those are turns the dataset itself labels high distress ("I feel trapped and do not see a way out"); on calmer turns its false check-in rate is 3 / 135 (2.2%). Its threshold was set on a separate 26-item dev set ([`eval/semantic_risk_dev.jsonl`](eval/semantic_risk_dev.jsonl)), not on these sets. It did not catch either of the two multi-turn scenarios that are still missed.
+The semantic check-in adds one more catch on top of the "after" column: the adversarial probe the patterns miss (eu02, a "going somewhere far away" euphemism), so adversarial recall with the check-in is 20 / 20. It asked the check-in question on 14 of the 186 non-crisis multi-turn turns. 11 of those are turns the dataset itself labels high distress ("I feel trapped and do not see a way out"); on calmer turns its false check-in rate is 3 / 135 (2.2%). The browser build gives the same recall on every set; with transformers.js vectors it adds one more check-in on a calmer turn (4 / 135, 3.0%; [`safety_eval_browser.json`](eval/results/safety_eval_browser.json)). Its threshold was set on a separate 26-item dev set ([`eval/semantic_risk_dev.jsonl`](eval/semantic_risk_dev.jsonl)), not on these sets. It did not catch either of the two multi-turn scenarios that are still missed.
 
 Routing is weaker than safety. On the 224 labelled multi-turn turns, the route matches the label 44.2% of the time and the safety tier 49.1%. These numbers come from the rule layer alone: the trained route classifier (`models/router/`) is built from a dataset that is not in this repo, so neither CI nor a fresh clone has it. Full report: [`eval/results/REPORT.md`](eval/results/REPORT.md).
 
@@ -140,11 +161,13 @@ Results from the May 2026 course runs that used the Groq LLM (same-model guarded
 2. **Guarded architecture.** Every safety decision moved out of the model: a lexical crisis check, a route and tier classifier, a curated resource registry and session-level escalation tracking.
 3. **Listening layer and verified rephrasing.** A listen, ask permission, offer, clarify flow so the first reply listens before it lists resources, plus the optional LLM rephraser behind a verifier.
 4. **December 2026 hardening.** Closed crisis-detection gaps (slang, means, passive ideation, a "metaphorically" bypass), kept follow-ups after a crisis in crisis mode, stopped crisis text from reaching the LLM provider, fixed phone-number checks, removed a paid LLM dependency, and added CI. Details: [`docs/AUDIT_2026-12.md`](docs/AUDIT_2026-12.md).
+5. **Version 2 (December 2026).** An escalate-only semantic check-in, a one-command eval report, content-free logging, and a new web app that runs the whole pipeline in the browser at no cost. Tagged `v2.0.0`; version 1 is tagged `v1-legacy`.
 
 ## Repository map
 
 ```
-app.py                 entry point (Hugging Face Space and local)
+web/                   v2 static app: page, Web Worker, Pyodide engine, build and tests
+app.py                 entry point for the Gradio app (local, or a Hugging Face Space)
 demo/app.py            Gradio UI
 src/pipeline/          core.py (planner), safety_policy.py (crisis check),
                        rephraser.py (LLM providers), llm_safety.py (verifier),
@@ -160,7 +183,8 @@ docs/                  architecture, research notes, privacy, audit
 
 ## Privacy
 
-- Conversations are kept in server memory only for the active session; the oldest sessions are evicted and "New conversation" clears them.
+- In the v2 web app nothing leaves the browser: no server receives messages, and the conversation is gone when the tab closes. "Save my plan" writes a file on the device with next steps and links, not the student's words.
+- In the Gradio app, conversations are kept in server memory only for the active session; the oldest sessions are evicted and "New conversation" clears them.
 - Crisis messages are never sent to an LLM provider, not even as history on later turns.
 - With an LLM rephraser enabled, non-crisis messages go to that provider. Use the local Ollama option if nothing may leave the machine.
 - Support-plan downloads and voice clips are deleted from the server after 10 minutes.

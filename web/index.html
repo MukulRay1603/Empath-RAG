@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EmpathRAG: find the right UMD support office</title>
+  <meta name="description" content="Tell it what is going on and it points you to the University of Maryland office or service that fits. Runs entirely in your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#composer-input">Skip to the message box</a>
+
+  <aside class="crisis" aria-label="Crisis help">
+    <p>Thinking about suicide or in danger right now? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>.</p>
+  </aside>
+
+  <header class="masthead">
+    <h1>EmpathRAG</h1>
+    <p class="lede">Tell it what is going on. It points you to the University of Maryland office or service that fits, and to 988 when it matters.</p>
+  </header>
+
+  <main id="main">
+    <section class="start" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">Where do I go when</h2>
+      <ul class="starters">
+        <li><button type="button" class="sign sign--starter" data-text="I failed my midterm and I don't know what to do now.">I failed a midterm</button></li>
+        <li><button type="button" class="sign sign--starter" data-text="I need exam accommodations for my ADHD. Where do I start?">I need exam accommodations</button></li>
+        <li><button type="button" class="sign sign--starter" data-text="I'm on an F-1 visa and worried that dropping a class affects my status.">My visa status worries me</button></li>
+        <li><button type="button" class="sign sign--starter" data-friend="1" data-text="My friend keeps saying everyone would be better off without them.">I'm worried about a friend</button></li>
+      </ul>
+    </section>
+
+    <ol class="log" id="log" aria-live="polite" aria-label="Conversation"></ol>
+  </main>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <fieldset class="about">
+      <legend>This is about</legend>
+      <label><input type="radio" name="about" value="student" checked> me</label>
+      <label><input type="radio" name="about" value="helping_friend"> a friend</label>
+    </fieldset>
+    <div class="row">
+      <label class="visually-hidden" for="composer-input">Your message</label>
+      <textarea id="composer-input" rows="2" maxlength="2000" placeholder="What's going on?" disabled></textarea>
+      <button type="submit" id="send" disabled>Send</button>
+    </div>
+    <p class="status" id="status" role="status">Loading. The first visit downloads about 63 MB, then your browser keeps a copy.</p>
+    <div class="tools">
+      <button type="button" id="save" class="quiet" disabled>Save my plan</button>
+      <button type="button" id="reset" class="quiet" disabled>New conversation</button>
+    </div>
+  </form>
+
+  <footer class="colophon">
+    <p><strong>Runs entirely in your browser.</strong> What you type is not sent to any server and is gone when you close the tab.</p>
+    <p>Not a counselor, therapist or emergency service. A student research project from the University of Maryland (MSML641), not a UMD service.</p>
+    <ul class="links">
+      <li><a href="https://github.com/MukulRay1603/Empath-RAG">How it works and how it was tested</a></li>
+      <li><a href="https://github.com/MukulRay1603/Empath-RAG/tree/legacy-v1">Version 1 of the project</a></li>
+    </ul>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

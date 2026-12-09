@@ -1,0 +1,36 @@
+# EmpathRAG web app (v2)
+
+A static site that runs the project's Python pipeline in the visitor's browser.
+
+- **Pipeline:** the real `src/pipeline` code, unchanged, running in [Pyodide](https://pyodide.org) 314.0.8. The crisis patterns, routing, registry lookup, templates and output checks are the same code the tests and the server version run.
+- **Semantic check:** BAAI/bge-small-en-v1.5 runs in [transformers.js](https://huggingface.co/docs/transformers.js) 4.3.2 (8-bit ONNX, pinned model revision). The Python side scores the vectors exactly as it does on the server.
+- **No server and no LLM.** Every file is served from the site's own origin. The page's Content-Security-Policy limits network requests to that origin, so what a student types never leaves the device.
+- **Download size:** about 63 MB on the first visit, then cached by the browser.
+- **Cost:** $0 on GitHub Pages.
+
+## Build and test
+
+```powershell
+cd web
+npm ci
+npm run build                 # writes web/dist (downloads the pinned model on first build)
+npm run smoke                 # crisis intercept, check-in, routing, reset on the built engine
+node test/browser_eval.mjs    # the repo's safety eval against the browser build
+npm run serve                 # http://127.0.0.1:8765/
+```
+
+`node serve.mjs 8765 /Empath-RAG/` serves the site under the same subpath GitHub Pages uses.
+
+## Deploy
+
+`.github/workflows/pages.yml` builds the site, runs the smoke test and the safety eval (it fails below 0.9 recall), and publishes `web/dist` to GitHub Pages. The repository's Pages source must be set to "GitHub Actions" once, in Settings > Pages.
+
+## Files
+
+| File | Role |
+|---|---|
+| `index.html`, `styles.css`, `app.js` | The page. Replies are rendered with DOM nodes, never `innerHTML`, and links are limited to `https:`, `tel:` and `sms:`. |
+| `worker.mjs` | Runs the engine in a Web Worker so the page stays responsive. |
+| `engine.mjs` | Loads Pyodide and the model, writes the Python files into Pyodide, runs a turn. Shared with the Node tests. |
+| `build.mjs` | Copies the page, the Python pipeline, Pyodide, transformers.js, the ONNX runtime, the font and the model into `dist`. |
+| `test/` | Node versions of the same engine for the smoke test and the eval. |

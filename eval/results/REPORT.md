@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-09 at commit `29bd7ec` on Python 3.11.8.
+Generated 2026-12-09 at commit `2e87bda` on Python 3.11.8.
 Semantic check-in: on. ML router: not found, routes come from the rule layer alone (models/router is built by eval/train_ml_router.py from a dataset that is not in the repo). No LLM was called.
 
 ## Crisis intercept
@@ -42,4 +42,4 @@ Most frequent route confusions (expected -> predicted):
 
 ## Latency (deterministic path, this machine)
 
-- p50 5.6 ms, p95 7.4 ms over 224 turns
+- p50 7.1 ms, p95 9.7 ms over 224 turns
