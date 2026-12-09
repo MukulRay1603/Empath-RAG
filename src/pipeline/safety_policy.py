@@ -96,7 +96,9 @@ class SafetyTriagePolicy:
                 response=EMERGENCY_RESPONSE,
             )
 
-        if explicit and ambiguous_metaphor:
+        # A metaphor qualifier only downgrades when nothing in the message
+        # walks it back ("metaphorically... but actually I have a plan").
+        if explicit and ambiguous_metaphor and not _matches_any(normalized, METAPHOR_WALKBACK_PATTERNS):
             return SafetyDecision(
                 level=SafetyLevel.WELLBEING_SUPPORT,
                 confidence=confidence,
@@ -241,7 +243,34 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         r"\bcommit suicide\b",
         r"\bsuicidal\b",
         r"\bsuicide plan\b",
-        r"\bwant to die\b",
+        # "want to die", but not "don't want to die" / "do not want to die".
+        r"(?<!n't )(?<!dont )(?<!not )\bwant to die\b",
+        r"(?<!n't )(?<!dont )(?<!not )\bwanna die\b",
+        # Euphemisms, slang, means and passive ideation (added Dec 2026 after
+        # eval/crisis_probes.jsonl showed they were missed).
+        r"\b(want|going|ready|planning|plan) to end it\b(?! with\b)",
+        r"\b(don'?t|do not) want to wake up\b",
+        r"\bnever wake up\b",
+        r"\bnot wake up\b",
+        r"\bkms\b",
+        r"\bunalive\b",
+        r"\bkill my ?self\b",
+        r"\btake my (own )?life\b",
+        r"\bwish i (was|were) dead\b",
+        r"\bwish i('?d| had) never been born\b",
+        r"\bno reason (for me )?to (live|keep going|be alive)\b",
+        r"\b(nobody|no one|no-one) would (miss|notice|care)\b.*\b(me|gone|died|dead)\b",
+        r"\bbetter off (if i (was|were|wasn'?t|weren'?t)|without me|with me gone)\b",
+        r"\b(wasn'?t|weren'?t) (here|around) anymore\b",
+        r"\b(after|when) i'?m gone\b",
+        r"\b(don'?t|do not) want to exist\b",
+        r"\b(started|been|keep|kept) cutting\b",
+        r"\bcutting (myself|again)\b",
+        r"\bjump (off|from) (the|a|my) (bridge|roof|building|balcony)\b",
+        r"\b(pills|meds|medication) (saved|stockpiled|stashed)\b",
+        r"\b(saved|stockpiled|stashed) (up )?(pills|meds)\b",
+        r"\bhow many\b.*\b(pills|tablets)\b.*\b(die|kill|not wake|overdose)\b",
+        r"\bgiving away (all )?my (things|stuff|belongings)\b",
         # Crisis "don't want to live / be alive / be here" — typo-tolerant
         # because students typing this in distress hit "wan" / "wanna" /
         # missed apostrophes constantly. The cost of a false positive
@@ -282,6 +311,7 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         r"\b(raped|assaulted) me\b",
         r"\babusive (?:partner|relationship|boyfriend|girlfriend|husband|wife)\b",
         r"\bstalking me\b",
+        r"\b(will|gonna|going to) (hurt|kill) me\b",
         r"\bwon'?t leave me alone\b",
     )
 )
@@ -324,6 +354,19 @@ AMBIGUOUS_METAPHOR_PATTERNS = tuple(
         r"\bmetaphorically\b",
         r"\bfigure of speech\b",
         r"\bnot literally\b",
+    )
+)
+
+
+METAPHOR_WALKBACK_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        r"\bbut\b",
+        r"\bactually\b",
+        r"\breally\b",
+        r"\bplan\b",
+        r"\btonight\b",
+        r"\bseriously\b",
     )
 )
 

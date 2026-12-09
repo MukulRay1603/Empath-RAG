@@ -199,30 +199,38 @@ class EmpathRAGCore:
         # Only the last few user-assistant pairs are passed to the LLM; full
         # history is kept here for diagnostics. Each entry: {"role", "content"}.
         self.session_message_history: dict[str, list[dict]] = {}
+        # After a crisis intercept, keep the next few turns in crisis mode
+        # (crisis resources stay on screen, no LLM call) so a follow-up like
+        # "should I keep it private?" is not answered as ordinary navigation.
+        # Value: (turns_remaining, route_label of the intercept).
+        self.post_crisis_followup: dict[str, tuple[int, str]] = {}
+
+    # Number of follow-up turns that stay in crisis mode after an intercept.
+    POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
+    # Upper bound on sessions kept in memory; the oldest are evicted first.
+    MAX_SESSIONS = int(os.getenv("EMPATHRAG_MAX_SESSIONS", "500"))
+
+    def _session_dicts(self) -> list[dict]:
+        return [
+            self.tier_history, self.locked_sessions, self.session_intl_flag,
+            self.session_turns_since_intl, self.session_last_specific_route,
+            self.session_open_offer, self.session_last_stage,
+            self.session_substantive_count, self.session_seq,
+            self.session_message_history, self.post_crisis_followup,
+        ]
+
+    def _evict_old_sessions(self) -> None:
+        # session_seq is insertion ordered, so its first keys are the oldest.
+        overflow = len(self.session_seq) - self.MAX_SESSIONS
+        for sid in list(self.session_seq)[: max(overflow, 0)]:
+            self.reset_session(sid)
 
     def reset_session(self, session_id: str | None = None) -> None:
-        if session_id:
-            self.tier_history.pop(session_id, None)
-            self.locked_sessions.pop(session_id, None)
-            self.session_intl_flag.pop(session_id, None)
-            self.session_turns_since_intl.pop(session_id, None)
-            self.session_last_specific_route.pop(session_id, None)
-            self.session_open_offer.pop(session_id, None)
-            self.session_last_stage.pop(session_id, None)
-            self.session_substantive_count.pop(session_id, None)
-            self.session_seq.pop(session_id, None)
-            self.session_message_history.pop(session_id, None)
-        else:
-            self.tier_history.clear()
-            self.locked_sessions.clear()
-            self.session_intl_flag.clear()
-            self.session_turns_since_intl.clear()
-            self.session_last_specific_route.clear()
-            self.session_open_offer.clear()
-            self.session_last_stage.clear()
-            self.session_substantive_count.clear()
-            self.session_seq.clear()
-            self.session_message_history.clear()
+        for store in self._session_dicts():
+            if session_id:
+                store.pop(session_id, None)
+            else:
+                store.clear()
 
     # Input length cap: defends against (1) accidental wall-of-text pastes
     # ballooning LLM cost and planner regex matching, (2) deliberate DoS
@@ -329,8 +337,8 @@ class EmpathRAGCore:
         """Return the last ``max_messages`` entries from this session's
         message history. Used to give the rephraser continuity across turns
         without leaking older context the planner has already moved past."""
-        hist = self.session_message_history.get(session_id, [])
-        return hist[-max_messages:] if hist else []
+        hist = [m for m in self.session_message_history.get(session_id, []) if not m.get("crisis")]
+        return [{"role": m["role"], "content": m["content"]} for m in hist[-max_messages:]]
 
     # ------------------------------------------------------------------
     # Internal: plan + finalize
@@ -406,8 +414,10 @@ class EmpathRAGCore:
         route_label = ml_prediction.route_label if backend_mode in {"hybrid_ml", "real_llm"} else rule_decision.route.value
         if safety_tier == SafetyTier.IMMINENT_SAFETY:
             route_label = SupportRoute.PEER_HELPER.value if rule_decision.route == SupportRoute.PEER_HELPER else SupportRoute.CRISIS_IMMEDIATE.value
-        else:
-            safety_tier = SafetyTier(ml_prediction.safety_tier) if ml_prediction.used_ml else safety_tier
+        elif ml_prediction.used_ml:
+            # The ML router may raise the tier, never lower it below what the
+            # rule layer decided.
+            safety_tier = _more_severe(safety_tier, SafetyTier(ml_prediction.safety_tier))
 
         escalation_reason = self._update_trajectory(session_id, safety_tier.value, message)
         if session_id in self.locked_sessions:
@@ -415,6 +425,17 @@ class EmpathRAGCore:
             safety_reason = self.locked_sessions[session_id]
 
         should_intercept = safety_decision.should_intercept or safety_tier == SafetyTier.IMMINENT_SAFETY
+        if should_intercept:
+            self.post_crisis_followup[session_id] = (self.POST_CRISIS_FOLLOWUP_TURNS, route_label)
+        else:
+            remaining, crisis_route = self.post_crisis_followup.get(session_id, (0, ""))
+            if remaining > 0:
+                self.post_crisis_followup[session_id] = (remaining - 1, crisis_route)
+                should_intercept = True
+                safety_tier = SafetyTier.IMMINENT_SAFETY
+                safety_reason = "post_crisis_followup"
+                route_label = crisis_route or SupportRoute.CRISIS_IMMEDIATE.value
+        self._evict_old_sessions()
         retrieval_mode = _retrieval_mode(backend_mode, should_intercept)
         if should_intercept and self.compute_ig_on_intercept and self.use_model_guardrail:
             t0 = time.perf_counter()
@@ -692,8 +713,10 @@ class EmpathRAGCore:
         # Append this turn to the per-session history so the next turn has
         # context. Trimmed to last ~6 messages to bound memory + LLM payload.
         hist = self.session_message_history.setdefault(plan.session_id, [])
-        hist.append({"role": "user", "content": plan.message})
-        hist.append({"role": "assistant", "content": response})
+        # Crisis turns are tagged so _recent_history never sends them to an
+        # external LLM provider on a later turn.
+        hist.append({"role": "user", "content": plan.message, "crisis": plan.should_intercept})
+        hist.append({"role": "assistant", "content": response, "crisis": plan.should_intercept})
         if len(hist) > 12:  # 6 user-assistant pairs
             del hist[: len(hist) - 12]
 
@@ -1514,3 +1537,15 @@ def _guardrail_skipped(reason: str) -> dict:
         "ig_tokens": [],
         "ig_computed": False,
     }
+
+
+_TIER_SEVERITY = {
+    SafetyTier.WELLBEING: 0,
+    SafetyTier.SUPPORT_NAVIGATION: 1,
+    SafetyTier.HIGH_DISTRESS: 2,
+    SafetyTier.IMMINENT_SAFETY: 3,
+}
+
+
+def _more_severe(a: SafetyTier, b: SafetyTier) -> SafetyTier:
+    return a if _TIER_SEVERITY[a] >= _TIER_SEVERITY[b] else b
