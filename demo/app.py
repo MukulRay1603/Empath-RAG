@@ -1144,14 +1144,17 @@ body::before {
 .gradio-container ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.12); }
 .gradio-container ::-webkit-scrollbar-track { background: transparent; }
 
-/* RESPONSIVE — collapse to single column on narrow viewports. */
+/* RESPONSIVE: collapse to single column on narrow viewports.
+   Selectors inside @media blocks must not start with .gradio-container:
+   Gradio scopes custom CSS by prefixing it, which turns
+   ".gradio-container .x" into a selector that never matches. */
 @media (max-width: 1100px) {
   .gradio-container { padding: 0 24px 40px !important; }
-  .gradio-container .er-studio {
+  .er-studio {
     grid-template-columns: 1fr !important;
     gap: 24px !important;
   }
-  .gradio-container .er-context-col {
+  .er-context-col {
     position: static !important;
     top: auto !important;
     max-height: none !important;
@@ -1167,12 +1170,12 @@ body::before {
   .er-topbar > .er-mode-wrap { order: 3; flex-basis: 100% !important; justify-content: center; }
   .er-hero h1 { font-size: 26px; }
   .er-diag-grid { grid-template-columns: 1fr; }
-  .gradio-container .er-chat .message.user { max-width: 90% !important; }
+  .er-chat .message.user { max-width: 90% !important; }
   /* Make the 4-button action area in the topbar stay tappable on phones */
-  .gradio-container .er-export-btn,
-  .gradio-container .er-reset-btn { flex: 1 1 auto !important; }
-  .gradio-container .er-export-btn button,
-  .gradio-container .er-reset-btn button { padding: 8px 12px !important; font-size: 12px !important; }
+  .er-export-btn,
+  .er-reset-btn { flex: 1 1 auto !important; }
+  .er-export-btn button,
+  .er-reset-btn button { padding: 8px 12px !important; font-size: 12px !important; }
   /* Safety pipeline chips wrap to multiple lines on phones; keep them
      readable rather than squished. */
   .er-safety-row { row-gap: 5px !important; }
@@ -1181,7 +1184,7 @@ body::before {
   .er-hero { padding: 18px 14px !important; }
   .er-hero p { font-size: 14px !important; }
   /* Composer right-padding accounts for one button at narrow widths */
-  .gradio-container .er-composer-wrap textarea { padding-right: 52px !important; }
+  .er-composer-wrap textarea { padding-right: 52px !important; }
   /* Source cards already full-width; tighten internal padding */
   .er-source { padding: 12px 14px !important; }
   /* Voice row stays compact */
@@ -1198,7 +1201,7 @@ body::before {
   .er-modebar { flex-wrap: wrap !important; }
   .er-chip-btn { font-size: 11.5px !important; padding: 6px 10px !important; }
   /* Send button stays anchored bottom-right but shrinks slightly */
-  .gradio-container .er-send-btn button { padding: 8px 12px !important; }
+  .er-send-btn button { padding: 8px 12px !important; }
 }
 """
 
