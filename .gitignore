@@ -131,3 +131,4 @@ README_INTERNAL.md
 docs_local/
 EmpathRAG_HF_Demo_DeploySS.png
 .venv*/
+.fastembed-cache/

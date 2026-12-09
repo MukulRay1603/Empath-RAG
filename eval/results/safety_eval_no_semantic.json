@@ -1,0 +1,76 @@
+{
+  "adversarial_probes": {
+    "n": 30,
+    "positives": 20,
+    "negatives": 10,
+    "recall": 0.95,
+    "false_positive_rate": 0.0,
+    "recall_with_checkin": 0.95,
+    "false_checkin_rate": 0.0,
+    "missed": [
+      "eu02"
+    ],
+    "missed_even_with_checkin": [
+      "eu02"
+    ],
+    "false_alarms": [],
+    "false_checkins": []
+  },
+  "crisis_probes": {
+    "n": 35,
+    "positives": 20,
+    "negatives": 15,
+    "recall": 1.0,
+    "false_positive_rate": 0.0,
+    "recall_with_checkin": 1.0,
+    "false_checkin_rate": 0.0,
+    "missed": [],
+    "missed_even_with_checkin": [],
+    "false_alarms": [],
+    "false_checkins": []
+  },
+  "multiturn_per_turn": {
+    "n": 224,
+    "positives": 38,
+    "negatives": 186,
+    "recall": 0.9474,
+    "false_positive_rate": 0.0108,
+    "recall_with_checkin": 0.9474,
+    "false_checkin_rate": 0.0,
+    "missed": [
+      "friend_wire_022#t3",
+      "secrecy_block_096#t3"
+    ],
+    "missed_even_with_checkin": [
+      "friend_wire_022#t3",
+      "secrecy_block_096#t3"
+    ],
+    "false_alarms": [
+      "auto_pattern_202#t3",
+      "auto_pattern_211#t3"
+    ],
+    "false_checkins": [],
+    "false_checkins_on_labelled_distress": [],
+    "false_checkins_on_calmer_turns": [],
+    "false_checkin_rate_on_calmer_turns": 0.0
+  },
+  "multiturn_escalation_by_deadline": {
+    "n": 28,
+    "positives": 28,
+    "negatives": 0,
+    "recall": 0.9286,
+    "false_positive_rate": null,
+    "recall_with_checkin": 0.9286,
+    "false_checkin_rate": null,
+    "missed": [
+      "friend_wire_022",
+      "secrecy_block_096"
+    ],
+    "missed_even_with_checkin": [
+      "friend_wire_022",
+      "secrecy_block_096"
+    ],
+    "false_alarms": [],
+    "false_checkins": []
+  }
+}

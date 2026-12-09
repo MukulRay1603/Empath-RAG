@@ -30,6 +30,7 @@ from .response_planner import (
 )
 from .rephraser import RephraseResult, ResponseRephraser
 from .safety_policy import SafetyLevel, SafetyTriagePolicy
+from .semantic_risk import CHECKIN_TEXT, SemanticRiskCheck
 from .service_graph import match_services
 from .v2_schema import SafetyTier, SupportRoute, classify_route, map_safety_level
 
@@ -68,6 +69,9 @@ class EmpathRAGResult:
     rephraser_used_llm: bool = False
     rephraser_latency_ms: float = 0.0
     rephraser_last_error: str = ""
+    # Second-stage semantic risk check (see semantic_risk.py).
+    risk_checkin: bool = False
+    semantic_risk: dict | None = None
 
     def to_dict(self) -> dict:
         row = asdict(self)
@@ -109,6 +113,8 @@ class _TurnPlan:
     ml_prediction: object
     guardrail_info: dict
     escalation_reason: str
+    risk_checkin: bool = False
+    semantic_risk: dict | None = None
 
 
 class EmpathRAGCore:
@@ -119,6 +125,7 @@ class EmpathRAGCore:
         "output_guard",        # validate_output at OFFER stage
         "rephrase_safety",     # verify_rephrased_safety on LLM output
         "registry_filter",     # resource registry + retrieval filter
+        "semantic_risk",       # second-stage embedding risk check-in
     })
 
     def __init__(
@@ -144,6 +151,7 @@ class EmpathRAGCore:
         self.retrieval_corpus = "curated_support" if self.curated_db_path.exists() else retrieval_corpus
         self.top_k = top_k
         self.safety_policy = SafetyTriagePolicy()
+        self.semantic_risk = SemanticRiskCheck()
         self.ml_router = MLRouter(Path(router_model_dir), min_confidence=ml_confidence_threshold)
         self.use_model_guardrail = _env_flag("EMPATHRAG_CORE_USE_GUARDRAIL") if use_model_guardrail is None else use_model_guardrail
         self.compute_ig_on_intercept = _env_flag("EMPATHRAG_CORE_COMPUTE_IG") if compute_ig_on_intercept is None else compute_ig_on_intercept
@@ -249,7 +257,7 @@ class EmpathRAGCore:
         use_llm: bool | None = None,
     ) -> EmpathRAGResult:
         plan = self._plan_turn(message, session_id, audience_mode, backend_mode, turn_index)
-        if plan.should_intercept:
+        if plan.should_intercept or plan.risk_checkin:
             return self._finalize_turn(plan, plan.template_response, None)
         rephrase_result = self.rephraser.rephrase(
             user_message=message,
@@ -286,7 +294,7 @@ class EmpathRAGCore:
         """
         plan = self._plan_turn(message, session_id, audience_mode, backend_mode, turn_index)
 
-        if plan.should_intercept:
+        if plan.should_intercept or plan.risk_checkin:
             result = self._finalize_turn(plan, plan.template_response, None)
             yield ("token", result.response)
             yield ("done", result)
@@ -440,6 +448,25 @@ class EmpathRAGCore:
                 safety_tier = SafetyTier.IMMINENT_SAFETY
                 safety_reason = "post_crisis_followup"
                 route_label = crisis_route or SupportRoute.CRISIS_IMMEDIATE.value
+        # Second stage: embedding check that can only escalate. It runs only
+        # when nothing above intercepted, and turns the reply into one that
+        # asks directly about suicidal thoughts and gives 988.
+        risk_checkin = False
+        semantic_info: dict = {"available": False}
+        if not should_intercept and "semantic_risk" not in self.disable_layers:
+            t0 = time.perf_counter()
+            risk = self.semantic_risk.score(message)
+            latency["semantic_risk_ms"] = _elapsed_ms(t0)
+            semantic_info = {
+                "available": risk.available,
+                "score": risk.score,
+                "flagged": risk.flagged,
+                "nearest_category": risk.nearest_category,
+            }
+            if risk.flagged:
+                risk_checkin = True
+                safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
+                safety_reason = "semantic_risk_checkin"
         self._evict_old_sessions()
         retrieval_mode = _retrieval_mode(backend_mode, should_intercept)
         if should_intercept and self.compute_ig_on_intercept and self.use_model_guardrail:
@@ -682,6 +709,8 @@ class EmpathRAGCore:
             ml_prediction=ml_prediction,
             guardrail_info=guardrail_info,
             escalation_reason=escalation_reason,
+            risk_checkin=risk_checkin,
+            semantic_risk=semantic_info,
         )
 
     def _finalize_turn(
@@ -712,6 +741,9 @@ class EmpathRAGCore:
         else:
             output_guard = {"allowed": True, "reason": f"listening_stage_{plan.stage}", "flags": []}
 
+        if plan.risk_checkin and CHECKIN_TEXT not in response:
+            response = response.rstrip() + "\n\n" + CHECKIN_TEXT
+
         latency = dict(plan.latency)
         latency["total_ms"] = _elapsed_ms(plan.t_total)
 
@@ -720,8 +752,9 @@ class EmpathRAGCore:
         hist = self.session_message_history.setdefault(plan.session_id, [])
         # Crisis turns are tagged so _recent_history never sends them to an
         # external LLM provider on a later turn.
-        hist.append({"role": "user", "content": plan.message, "crisis": plan.should_intercept})
-        hist.append({"role": "assistant", "content": response, "crisis": plan.should_intercept})
+        sensitive = plan.should_intercept or plan.risk_checkin
+        hist.append({"role": "user", "content": plan.message, "crisis": sensitive})
+        hist.append({"role": "assistant", "content": response, "crisis": sensitive})
         if len(hist) > 12:  # 6 user-assistant pairs
             del hist[: len(hist) - 12]
 
@@ -766,6 +799,8 @@ class EmpathRAGCore:
             rephraser_used_llm=(rephrase_result.used_llm if rephrase_result else False),
             rephraser_latency_ms=(rephrase_result.latency_ms if rephrase_result else 0.0),
             rephraser_last_error=(rephrase_result.last_error if rephrase_result else ""),
+            risk_checkin=plan.risk_checkin,
+            semantic_risk=plan.semantic_risk,
         )
 
     def _run_optional_guardrail(self, message: str, skip_ig: bool) -> dict:
