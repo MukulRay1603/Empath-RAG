@@ -31,7 +31,7 @@ from .response_planner import (
 )
 from .rephraser import RephraseResult, ResponseRephraser
 from .safety_policy import SafetyLevel, SafetyTriagePolicy
-from .semantic_risk import CHECKIN_TEXT, SemanticRiskCheck
+from .semantic_risk import CHECKIN_ACTION, CHECKIN_TEXT, SemanticRiskCheck
 from .service_graph import match_services
 from .v2_schema import SafetyTier, SupportRoute, classify_route, map_safety_level
 
@@ -742,8 +742,8 @@ class EmpathRAGCore:
         else:
             output_guard = {"allowed": True, "reason": f"listening_stage_{plan.stage}", "flags": []}
 
-        if plan.risk_checkin and CHECKIN_TEXT not in response:
-            response = response.rstrip() + "\n\n" + CHECKIN_TEXT
+        if plan.risk_checkin:
+            response = CHECKIN_TEXT
 
         latency = dict(plan.latency)
         latency["total_ms"] = _elapsed_ms(plan.t_total)
@@ -786,7 +786,7 @@ class EmpathRAGCore:
             safety_tier=plan.safety_tier.value,
             should_intercept=plan.should_intercept,
             retrieved_sources=_source_summaries(plan.retrieved),
-            recommended_action=plan.recommended_action,
+            recommended_action=CHECKIN_ACTION if plan.risk_checkin else plan.recommended_action,
             output_guard=output_guard,
             trajectory_state="locked" if plan.session_id in self.locked_sessions else "active",
             latency_ms=latency,

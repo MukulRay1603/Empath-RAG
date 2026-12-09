@@ -142,3 +142,13 @@ def test_embedder_failure_fails_open():
     check = SemanticRiskCheck(enabled=True, embedder=broken)
     assert check.score("anything").available is False
     assert "model gone" in check.load_error
+
+
+def test_checkin_reply_replaces_route_template():
+    """A flagged turn gets the direct question alone, not a route template that may misread it."""
+    from pipeline.semantic_risk import CHECKIN_ACTION
+
+    core = _core(_Stub(flagged=True))
+    result = core.run_turn("I keep thinking about going somewhere far away for good.", session_id="sr-8")
+    assert result.response == CHECKIN_TEXT
+    assert result.recommended_action == CHECKIN_ACTION

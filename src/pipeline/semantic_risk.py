@@ -33,11 +33,16 @@ MODEL_NAME = "BAAI/bge-small-en-v1.5"
 DEFAULT_THRESHOLD = 0.04
 TOP_K = 3
 
+# A flagged turn gets this reply instead of the route's template: asking
+# directly comes first, and a route template written for, say, exam stress
+# can misread a message like "going somewhere far away for good".
 CHECKIN_TEXT = (
-    "I also want to check in, because what you said can sometimes come with darker thoughts. "
-    "Are you having any thoughts of ending your life or hurting yourself? If you are, you can "
-    "call or text 988 any time, day or night, and talk to a real person."
+    "Thank you for telling me. I want to check in, because what you said can sometimes "
+    "come with darker thoughts. Are you having any thoughts of ending your life or hurting "
+    "yourself? If you are, you can call or text [988](tel:988) any time, day or night, and talk to a "
+    "real person. If not, I'm glad, and we can keep talking about what's going on."
 )
+CHECKIN_ACTION = "If you are having thoughts of ending your life, call or text 988 to talk to a real person."
 
 
 @dataclass(frozen=True)
