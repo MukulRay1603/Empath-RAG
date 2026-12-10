@@ -51,7 +51,7 @@ jobs:
       - name: Safety eval on the browser build (fails below the v2.0.0 baseline)
         run: node test/browser_eval.mjs --baseline ../eval/safety_baseline.json --out safety_eval_browser.json
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
 
