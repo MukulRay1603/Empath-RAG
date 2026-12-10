@@ -1,6 +1,6 @@
 {
   "date": "2026-12-10",
-  "commit": "e9ad9ea",
+  "commit": "64f0266",
   "python": "3.11.8",
   "semantic_status": "on",
   "router_status": "keyword rules, then the embedding router where the rules fall back",

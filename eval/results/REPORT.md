@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-10 at commit `e9ad9ea` on Python 3.11.8.
+Generated 2026-12-10 at commit `64f0266` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
