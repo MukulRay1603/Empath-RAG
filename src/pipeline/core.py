@@ -445,6 +445,25 @@ class EmpathRAGCore:
             latency["semantic_route_ms"] = _elapsed_ms(t0)
             if semantic_route is not None:
                 route_label = semantic_route[0]
+        # A follow-up with no topic of its own ("yes", "where should I go",
+        # "who should I talk to") stays on the conversation's last specific
+        # route instead of being routed from its own few words.
+        is_followup = _is_followup_ask(message) or bool(_minimal_response_kind(message))
+        last_route = self.session_last_specific_route.get(session_id)
+        if (
+            safety_tier != SafetyTier.IMMINENT_SAFETY
+            and not ml_prediction.used_ml
+            and rule_decision.reason in FALLBACK_REASONS
+            and is_followup
+            and last_route
+        ):
+            route_label = last_route
+        elif (
+            safety_tier != SafetyTier.IMMINENT_SAFETY
+            and rule_decision.reason not in FALLBACK_REASONS
+            and route_label not in _NOT_A_TOPIC_ROUTES
+        ):
+            self.session_last_specific_route[session_id] = route_label
         if safety_tier == SafetyTier.IMMINENT_SAFETY:
             route_label = SupportRoute.PEER_HELPER.value if rule_decision.route == SupportRoute.PEER_HELPER else SupportRoute.CRISIS_IMMEDIATE.value
         elif ml_prediction.used_ml:
@@ -569,6 +588,9 @@ class EmpathRAGCore:
             # land at LISTEN, not PERMISSION.
             effective_turn_index = self.session_substantive_count.get(session_id, 0) + 1
             stage = decide_stage(message, route_label, safety_tier.value, effective_turn_index)
+            asks_for_places = _is_followup_ask(message)
+            if asks_for_places:
+                stage = OFFER
             # Only classify F-1 sub-topic when the framing is actively in play.
             # After 2 silent turns, decayed; don't pin the planner to OPT/RCL/etc.
             intl_topic = classify_intl_topic(message) if intl_active else ""
@@ -585,7 +607,10 @@ class EmpathRAGCore:
             # order. Each picks a clarify-style template instead of trying
             # to OFFER a full route response on insufficient or excessive
             # input. Output guard skipped for the clarify stage.
-            minimal_kind = "" if (message_was_truncated or conv_intent) else _minimal_response_kind(message)
+            minimal_kind = (
+                "" if (message_was_truncated or conv_intent or asks_for_places)
+                else _minimal_response_kind(message)
+            )
             if message_was_truncated:
                 template_response = (
                     "That's a lot, and I want to make sure I focus on what matters most to you. "
@@ -656,7 +681,7 @@ class EmpathRAGCore:
                 template_response = _render_minimal_followup(minimal_kind, intl_session)
                 stage = CLARIFY
                 recommended_action = response_plan.recommended_action
-            elif _is_incomplete_message(message):
+            elif not asks_for_places and _is_incomplete_message(message):
                 # The student's message trails off ("what should i do to",
                 # "honestly", "kind of"). Guessing the intent and producing
                 # a full OFFER response is worse than asking them to finish.
@@ -1211,6 +1236,37 @@ def _is_incomplete_message(message: str) -> bool:
     if words[-1] in _SHORT_ONLY_TERMINAL_WORDS and len(words) <= 3:
         return True
     return False
+
+
+# Routes that say nothing about the student's topic, so they are never
+# remembered as "the conversation's topic".
+_NOT_A_TOPIC_ROUTES = frozenset({
+    "crisis_immediate", "out_of_scope", "general_student_support", "peer_helper",
+})
+
+# A follow-up that asks where to go or who to talk to, with no topic of its
+# own: optional lead-ins ("yes,", "ok so"), then the ask, and nothing else.
+_FOLLOWUP_ASK_RE = re.compile(
+    r"^\s*(?:(?:yes|yeah|yep|ok|okay|sure|alright|so|and|then|please|right|cool|great)[\s,.!]+)*"
+    r"(?:"
+    r"where (?:should|do|can|would) i (?:go|start|turn|begin)(?: (?:first|now|next|from here))?"
+    r"|where to (?:go|start)"
+    r"|who (?:should|do|can|would) i (?:talk|speak|go|reach out|reach) to(?: (?:first|now|next))?"
+    r"|who (?:should|do|can) i (?:contact|call|email|see)"
+    r"|which (?:office|place|service|one)(?: (?:should|do|can) i (?:go to|contact|try|use|start with))?"
+    r"|what (?:should|do|can) i do(?: (?:now|next|first))?"
+    r"|what (?:now|next)"
+    r"|what are my options"
+    r"|(?:show|tell|give) me (?:where to go|the places|the offices|my options|options|some places|places)"
+    r"|point me (?:somewhere|to (?:someone|somewhere|the right place|an office))"
+    r")"
+    r"(?:\s*(?:please|then))?[\s?.!]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_followup_ask(message: str) -> bool:
+    return bool(_FOLLOWUP_ASK_RE.match(message or ""))
 
 
 _MINIMAL_AFFIRM = frozenset({
