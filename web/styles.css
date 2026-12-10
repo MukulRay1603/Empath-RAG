@@ -88,7 +88,14 @@ a:hover { text-decoration-thickness: 2px; }
   font-size: var(--step--1);
   font-weight: 700;
 }
-.crisis a { color: var(--ink); font-size: var(--step-0); }
+.crisis a {
+  /* The most important tap targets in the app: at least 44 px square. */
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.55rem; margin: 0.1rem 0 0.1rem 0.15rem;
+  border: 2px solid var(--ink); border-radius: 0.4rem;
+  color: var(--ink); font-size: var(--step-0); text-decoration: none;
+}
+.crisis a:hover { background: var(--ink); color: var(--signal); }
 
 .masthead, main, .composer, .colophon, .framed-note {
   width: 100%;
@@ -191,7 +198,7 @@ main { flex: 1; padding-top: 2rem; padding-bottom: 1rem; }
   font-size: var(--step--1);
 }
 .about legend { float: left; margin-right: 0.25rem; color: var(--muted); padding: 0; }
-.about label { display: inline-flex; gap: 0.35rem; align-items: center; cursor: pointer; }
+.about label { display: inline-flex; gap: 0.35rem; align-items: center; min-height: 2.75rem; padding: 0 0.5rem; cursor: pointer; }
 .about input { accent-color: var(--sign); width: 1.1rem; height: 1.1rem; margin: 0; }
 
 .row { display: flex; gap: 0.5rem; align-items: stretch; }
