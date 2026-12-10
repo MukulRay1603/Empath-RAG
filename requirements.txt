@@ -34,7 +34,7 @@ fpdf2==2.8.8
 matplotlib>=3.7,<4.0
 
 # Local development convenience (.env loading)
-python-dotenv>=1.0
+python-dotenv>=1.2.4
 
 # HTTP client (LLM provider calls)
 requests>=2.31
