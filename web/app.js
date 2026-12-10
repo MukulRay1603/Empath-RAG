@@ -10,6 +10,7 @@ const statusEl = $("status");
 const saveBtn = $("save");
 const resetBtn = $("reset");
 const start = $("start");
+const loadBar = $("load-progress");
 
 const worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
 
@@ -40,8 +41,13 @@ worker.onmessage = (event) => {
   const msg = event.data;
   if (msg.type === "progress" && STAGES[msg.stage]) {
     setStatus(STAGES[msg.stage]);
+  } else if (msg.type === "bytes") {
+    // Capped below 100 until the engine says it is ready: the total is the
+    // build's estimate, and the last step after downloading is starting up.
+    if (msg.total > 0) loadBar.value = Math.min(99, Math.floor((100 * msg.loaded) / msg.total));
   } else if (msg.type === "ready") {
     ready = true;
+    loadBar.hidden = true;
     input.disabled = false;
     send.disabled = false;
     resetBtn.disabled = false;
@@ -67,6 +73,7 @@ worker.onmessage = (event) => {
     waiting -= 1;
     if (!waiting) send.disabled = false;
   } else if (msg.type === "fatal") {
+    loadBar.hidden = true;
     setStatus("This browser could not start the app. If you need someone now, call or text 988.", true);
   }
 };

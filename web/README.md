@@ -5,7 +5,7 @@ A static site that runs the project's Python pipeline in the visitor's browser.
 - **Pipeline:** the real `src/pipeline` code, unchanged, running in [Pyodide](https://pyodide.org) 314.0.8. The crisis patterns, routing, registry lookup, templates and output checks are the same code the tests and the server version run.
 - **Semantic check:** BAAI/bge-small-en-v1.5 runs in [transformers.js](https://huggingface.co/docs/transformers.js) 4.3.2 (8-bit ONNX, pinned model revision). The Python side scores the vectors exactly as it does on the server.
 - **No server and no LLM.** Every file is served from the site's own origin. The page's Content-Security-Policy limits network requests to that origin, so what a student types never leaves the device.
-- **Download size:** about 63 MB on the first visit, then cached by the browser.
+- **Download size:** about 63 MB on the first visit, shown with a progress bar; later visits load the model from the browser's cache.
 - **Cost:** $0 on GitHub Pages.
 
 ## Build and test
@@ -23,7 +23,7 @@ npm run serve                 # http://127.0.0.1:8765/
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds the site, runs the smoke test and the safety eval (it fails below 0.9 recall), and publishes `web/dist` to GitHub Pages. The repository's Pages source must be set to "GitHub Actions" once, in Settings > Pages.
+`.github/workflows/pages.yml` builds the site, runs the smoke test and the safety eval (it fails if any set falls below `eval/safety_baseline.json`), and publishes `web/dist` to GitHub Pages. The repository's Pages source must be set to "GitHub Actions" once, in Settings > Pages.
 
 ## Files
 

@@ -262,3 +262,21 @@ button { font: inherit; }
 body.has-chat .masthead { padding-top: 1rem; }
 body.has-chat .masthead h1 { font-size: var(--step-3); }
 body.has-chat .lede { display: none; }
+
+/* First-visit download. The bar is quiet: the crisis strip above stays the loudest thing on the page. */
+.load-progress {
+  display: block;
+  width: 100%;
+  height: 0.35rem;
+  margin: 0.3rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--line);
+  color: var(--sign);
+  accent-color: var(--sign);
+  appearance: none;
+}
+.load-progress::-webkit-progress-bar { background: var(--line); }
+.load-progress::-webkit-progress-value { background: var(--sign); }
+.load-progress::-moz-progress-bar { background: var(--sign); }
+.load-progress[hidden] { display: none; }

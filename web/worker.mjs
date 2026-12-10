@@ -20,7 +20,55 @@ env.backends.onnx.wasm.numThreads = 1;
 
 let engine = null;
 
+// Download progress: count the bytes of every response this worker reads
+// while starting up, against the total the build recorded. Counting stops
+// once the engine is ready.
+const realFetch = self.fetch.bind(self);
+let counting = true;
+let loadedBytes = 0;
+let expectedBytes = 0;
+let lastReport = 0;
+
+function reportBytes(force = false) {
+  const now = Date.now();
+  if (!force && now - lastReport < 150) return;
+  lastReport = now;
+  postMessage({ type: "bytes", loaded: loadedBytes, total: expectedBytes });
+}
+
+self.fetch = async (input, init) => {
+  const res = await realFetch(input, init);
+  if (!counting || !res.ok || !res.body) return res;
+  try {
+    const counter = new TransformStream({
+      transform(chunk, controller) {
+        loadedBytes += chunk.byteLength;
+        reportBytes();
+        controller.enqueue(chunk);
+      },
+    });
+    const counted = new Response(res.body.pipeThrough(counter), {
+      status: res.status,
+      statusText: res.statusText,
+      headers: res.headers,
+    });
+    Object.defineProperty(counted, "url", { value: res.url });
+    return counted;
+  } catch {
+    return res;
+  }
+};
+
+// transformers.js keeps its own fetch reference from load time; give it ours.
+env.fetch = self.fetch;
+
 async function init() {
+  try {
+    const sizeRes = await realFetch(new URL("load-size.json", base));
+    if (sizeRes.ok) expectedBytes = (await sizeRes.json()).bytes || 0;
+  } catch {
+    // No total: the page shows stages without a percentage.
+  }
   engine = await createEngine({
     loadPyodide,
     pyodideOptions: { indexURL: new URL("vendor/pyodide/", base).href },
@@ -32,6 +80,8 @@ async function init() {
     },
     onProgress: (stage) => postMessage({ type: "progress", stage }),
   });
+  counting = false;
+  reportBytes(true);
   postMessage({ type: "ready", semantic: engine.semantic, semanticError: engine.semanticError });
 }
 

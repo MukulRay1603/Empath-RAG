@@ -86,6 +86,21 @@ async function main() {
     await fetchModelFile(rel, path.join(DIST, "models", MODEL_ID, rel));
   }
 
+  // Bytes the worker fetches on a first visit, for the page's progress bar.
+  // Pyodide and ONNX runtime .mjs files load through import(), not fetch, and
+  // are left out; they are under 1.3 MB together.
+  let loadBytes = 0;
+  const sumDir = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) sumDir(p); else loadBytes += fs.statSync(p).size;
+  });
+  sumDir(path.join(DIST, "models"));
+  sumDir(path.join(DIST, "py"));
+  for (const f of ["vendor/pyodide/pyodide.asm.wasm", "vendor/pyodide/python_stdlib.zip", "vendor/pyodide/pyodide-lock.json", "vendor/ort/ort-wasm-simd-threaded.wasm"]) {
+    loadBytes += fs.statSync(path.join(DIST, f)).size;
+  }
+  fs.writeFileSync(path.join(DIST, "load-size.json"), JSON.stringify({ bytes: loadBytes }));
+
   let total = 0;
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
     const p = path.join(d, e.name);
