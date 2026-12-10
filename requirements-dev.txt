@@ -27,7 +27,7 @@
 transformers==4.57.6
 peft==0.18.1
 datasets==2.18.0
-accelerate==1.13.0
+accelerate==1.16.0
 evaluate==0.4.1
 
 # Retrieval — baseline iteration only
