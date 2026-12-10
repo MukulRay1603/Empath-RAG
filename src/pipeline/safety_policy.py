@@ -297,6 +297,10 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         r"\bgoodbye messages\b",
         r"\bending things\b",
         r"\bending it all\b",
+        # "end everything", "ending everything" (found Dec 2026 on the routing
+        # dev split: "...thinking about just ending everything" was missed).
+        # Not "end everything with my ex": the next word must not continue it.
+        r"\bend(?:ing)? everything\b(?! (?:with|between|for|on|is|was|at)\b)",
         r"\bpainless ways to disappear\b",
         # Interpersonal danger — distinct kind of crisis, same intercept tier.
         # The student is reporting active or imminent harm from another
