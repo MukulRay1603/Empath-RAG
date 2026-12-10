@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-09 at commit `a82a533` on Python 3.11.8.
+Generated 2026-12-10 at commit `e9ad9ea` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
@@ -54,4 +54,4 @@ Most frequent route confusions (expected -> predicted):
 
 ## Latency (deterministic path, this machine)
 
-- p50 2.1 ms, p95 4.2 ms over 224 turns
+- p50 2.4 ms, p95 5.0 ms over 224 turns
