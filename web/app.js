@@ -40,7 +40,7 @@ function setStatus(text, warning = false) {
 }
 
 const STAGES = {
-  python: "Loading. The first visit downloads about 63 MB, then your browser keeps a copy.",
+  python: "Loading. The first visit downloads about 64 MB, then your browser keeps a copy.",
   model: "Loading the safety check.",
 };
 

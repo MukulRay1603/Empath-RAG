@@ -18,6 +18,7 @@ const NM = path.join(WEB, "node_modules");
 export const MODEL_ID = "Xenova/bge-small-en-v1.5";
 // Pinned model revision (Hugging Face commit of Xenova/bge-small-en-v1.5).
 const MODEL_REVISION = "ea104dacec62c0de699686887e3f920caeb4f3e3";
+const EXEMPLAR_FILES = ["data/curated/risk_exemplars.jsonl", "data/curated/route_exemplars.jsonl"];
 const MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"];
 
 const PY_DIRS = [["src/pipeline", ".py"]];
@@ -62,7 +63,6 @@ async function main() {
     copy(path.join(REPO, rel), path.join(DIST, "py", rel));
     files.push(rel);
   }
-  fs.writeFileSync(path.join(DIST, "py", "manifest.json"), JSON.stringify({ files }, null, 1));
 
   const pyo = path.join(NM, "pyodide");
   for (const f of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
@@ -85,6 +85,26 @@ async function main() {
   for (const rel of MODEL_FILES) {
     await fetchModelFile(rel, path.join(DIST, "models", MODEL_ID, rel));
   }
+
+  // Embed the example sentences once here, with the shipped model, so the
+  // page does not embed 150+ sentences on every load. Messages are still
+  // embedded in the browser, with the same model and settings.
+  const { env, pipeline } = await import("@huggingface/transformers");
+  env.allowRemoteModels = false;
+  env.allowLocalModels = true;
+  env.localModelPath = path.join(DIST, "models") + path.sep;
+  const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
+  const texts = EXEMPLAR_FILES.flatMap((rel) =>
+    fs.readFileSync(path.join(REPO, rel), "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l).text),
+  );
+  const vectors = (await extractor(texts, { pooling: "cls", normalize: true })).tolist();
+  const vecRel = "data/curated/exemplar_vectors.json";
+  fs.writeFileSync(
+    path.join(DIST, "py", vecRel),
+    JSON.stringify(texts.map((t, i) => [t, vectors[i].map((v) => Math.round(v * 1e5) / 1e5)])),
+  );
+  files.push(vecRel);
+  fs.writeFileSync(path.join(DIST, "py", "manifest.json"), JSON.stringify({ files }, null, 1));
 
   // Bytes the worker fetches on a first visit, for the page's progress bar.
   // Pyodide and ONNX runtime .mjs files load through import(), not fetch, and

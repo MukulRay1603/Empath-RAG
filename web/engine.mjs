@@ -94,14 +94,10 @@ export async function createEngine({ loadPyodide, pyodideOptions, createExtracto
   onProgress("model");
   try {
     extractor = await createExtractor();
-    // Example sentences for the risk check and the router, embedded once.
-    const exemplarTexts = ["risk_exemplars.jsonl", "route_exemplars.jsonl"].flatMap((f) =>
-      py.FS.readFile(`/app/data/curated/${f}`, { encoding: "utf8" })
-        .split("\n")
-        .filter((l) => l.trim())
-        .map((l) => JSON.parse(l).text),
-    );
-    await addVectors(exemplarTexts);
+    // Example sentences for the risk check and the router: vectors computed
+    // at build time with the same model (web/build.mjs), so start-up does not
+    // embed them again.
+    fn("add_vectors")(py.FS.readFile("/app/data/curated/exemplar_vectors.json", { encoding: "utf8" }));
     semantic = Boolean(fn("enable_semantic")());
   } catch (err) {
     semanticError = String(err && err.message ? err.message : err);

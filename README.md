@@ -31,7 +31,7 @@ short_description: Guarded RAG support navigator for UMD students
 &nbsp;
 [![Project Files](https://img.shields.io/badge/Project%20Files-Drive-a78bfa?style=for-the-badge)](https://drive.google.com/drive/folders/1K8XwWcfzWt8mXcAtVojVP8xZHFCO1_4V?usp=sharing)
 
-<sub>Version 2 runs entirely in your browser: nothing you type is sent to a server. The first visit downloads about 63 MB.</sub>
+<sub>Version 2 runs entirely in your browser: nothing you type is sent to a server. The first visit downloads about 64 MB.</sub>
 
 </div>
 
