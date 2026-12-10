@@ -56,7 +56,7 @@ def turn(message, session_id, audience_mode, turn_index):
         "action": r.recommended_action,
         "stage": r.conversation_stage,
         "sources": [
-            {k: s.get(k) for k in ("title", "url", "last_verified", "usage_mode", "source_type")}
+            {k: s.get(k) for k in ("title", "url", "last_verified", "usage_mode", "source_type", "contact", "hours", "text")}
             for s in (r.retrieved_sources or [])
         ],
     })

@@ -1,68 +1,88 @@
-/* EmpathRAG v2. Wayfinding: resources are direction signs. */
+/* EmpathRAG v2. Wayfinding: campus offices are direction signs.
+   One family (Atkinson Hyperlegible Next, designed for low-vision readers),
+   one motif (the sign plate), one moment of motion (signs mount when offices
+   are suggested). The crisis strip is the only use of the signal colour. */
 
 @font-face {
-  font-family: "Atkinson Hyperlegible";
-  src: url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Atkinson Hyperlegible";
-  src: url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible";
-  src: url("fonts/atkinson-hyperlegible-latin-400-italic.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2-variations");
+  font-weight: 200 800;
   font-style: italic;
   font-display: swap;
 }
 
 :root {
-  --paper: #f3f5f2;
-  --ink: #1f2a37;
-  --muted: #5b6b73;
-  --line: #d5dcd6;
+  color-scheme: light dark;
+  --paper: #f4f6f3;
+  --panel: #ffffff;
+  --ink: #17222c;
+  --muted: #56666e;
+  --line: #d8dfda;
   --sign: #1d5c4d;
+  --sign-deep: #164a3e;
   --sign-ink: #ffffff;
+  --sign-wash: #e4eee9;
   --signal: #e8b23a;
-  --student: #e3ebe6;
-  --measure: 40rem;
+  --on-signal: #17222c;
+  --student: #e2e9e4;
+
   --step--1: 0.875rem;
   --step-0: 1.0625rem;
-  --step-1: 1.3125rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5rem;
   --step-3: 2.25rem;
-  --step-5: 3.5rem;
+  --step-5: 3.25rem;
+
+  --measure: 42rem;
   --space: 1rem;
+  --radius: 0.5rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1519;
+    --panel: #151e24;
+    --ink: #e5ebe7;
+    --muted: #9aaab0;
+    --line: #26323a;
+    --sign: #217060;
+    --sign-deep: #1a5c4f;
+    --sign-wash: #15282a;
+    --signal: #f0c04f;
+    --student: #1c2a2b;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
 html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
   font-size: var(--step-0);
-  line-height: 1.55;
+  font-weight: 400;
+  line-height: 1.6;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 
-a { color: var(--sign); text-underline-offset: 0.15em; }
+a { color: var(--sign); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+@media (prefers-color-scheme: dark) { a { color: #7fc8b2; } }
 a:hover { text-decoration-thickness: 2px; }
 
-:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
-}
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -75,29 +95,43 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip:focus { top: 0.5rem; }
 
-/* Crisis strip: the only use of the signal colour, always visible. */
+/* ---- Crisis strip ---------------------------------------------------- */
+
 .crisis {
   position: sticky; top: 0; z-index: 5;
   background: var(--signal);
-  color: var(--ink);
-  border-bottom: 2px solid var(--ink);
+  color: var(--on-signal);
 }
 .crisis p {
-  margin: 0 auto; max-width: var(--measure);
-  padding: 0.6rem var(--space);
+  margin: 0 auto; max-width: 72rem;
+  padding: 0.45rem var(--space);
   font-size: var(--step--1);
-  font-weight: 700;
+  font-weight: 650;
+  line-height: 1.35;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem;
 }
+.crisis-text { flex: 1 1 14rem; }
+.crisis-actions { display: flex; gap: 0.35rem; }
 .crisis a {
   /* The most important tap targets in the app: at least 44 px square. */
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.55rem; margin: 0.1rem 0 0.1rem 0.15rem;
-  border: 2px solid var(--ink); border-radius: 0.4rem;
-  color: var(--ink); font-size: var(--step-0); text-decoration: none;
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.7rem;
+  line-height: 1; white-space: nowrap;
+  border: 2px solid var(--on-signal); border-radius: var(--radius);
+  color: var(--on-signal); font-size: var(--step--1); font-weight: 750;
+  text-decoration: none; font-variant-numeric: tabular-nums;
 }
-.crisis a:hover { background: var(--ink); color: var(--signal); }
+.crisis a:hover { background: var(--on-signal); color: var(--signal); }
 
-.masthead, main, .composer, .colophon, .framed-note {
+/* ---- Page structure: one DOM order, two layouts ------------------------ */
+
+.rail { display: contents; }
+.masthead { order: 1; }
+.start { order: 2; }
+.stage { order: 3; flex: 1; display: flex; flex-direction: column; }
+.colophon { order: 4; }
+
+.masthead, .start, .stage > main, .composer, .colophon, .framed-note {
   width: 100%;
   max-width: var(--measure);
   margin: 0 auto;
@@ -105,100 +139,152 @@ a:hover { text-decoration-thickness: 2px; }
   padding-right: var(--space);
 }
 
-.masthead { padding-top: 2.5rem; }
+.masthead { padding-top: 2.25rem; }
 .masthead h1 {
   margin: 0;
   font-size: var(--step-5);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-weight: 780;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
 }
 .lede {
-  margin: 0.75rem 0 0;
-  max-width: 34rem;
+  margin: 0.85rem 0 0;
+  max-width: 30rem;
   font-size: var(--step-1);
-  line-height: 1.4;
-  color: var(--ink);
+  font-weight: 380;
+  line-height: 1.45;
 }
 
-main { flex: 1; padding-top: 2rem; padding-bottom: 1rem; }
+.start { padding-top: 1.75rem; }
+.start h2 {
+  margin: 0 0 0.85rem;
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--muted);
+}
 
-/* Signs. The plate points right: the shape says "go this way". */
+.stage > main { flex: 1; padding-top: 1.5rem; padding-bottom: 1rem; }
+
+/* ---- Signs ------------------------------------------------------------ */
+
 .sign {
-  --notch: 1.1rem;
+  --notch: 1rem;
+  --plate: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%);
   display: block;
   width: 100%;
   margin: 0;
-  padding: 0.85rem calc(var(--notch) + 1rem) 0.85rem 1rem;
+  padding: 0.72rem calc(var(--notch) + 0.9rem) 0.72rem 0.95rem;
   border: 0;
   background: var(--sign);
   color: var(--sign-ink);
   font: inherit;
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: 0.002em;
   text-align: left;
   text-decoration: none;
-  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%);
+  clip-path: var(--plate);
   cursor: pointer;
+  transition: background-color 160ms var(--ease), padding-left 160ms var(--ease);
 }
-.sign:hover { background: #164a3e; text-decoration: none; }
+.sign:hover { background: var(--sign-deep); padding-left: 1.2rem; text-decoration: none; }
 .sign:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--signal); }
 
-.start h2 {
-  margin: 0 0 1rem;
-  font-size: var(--step-1);
-  font-weight: 400;
-  color: var(--muted);
-}
-.starters {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; gap: 0.6rem;
-}
-.starters li:nth-child(even) .sign--starter { width: 88%; }
-.starters li:nth-child(3n) .sign--starter { width: 94%; }
+.starters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; justify-items: start; }
+/* Starter signs are sized to their words, like real wayfinding plates. */
+.sign--starter { width: auto; min-width: 72%; max-width: 100%; }
 
-.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+/* ---- Conversation ----------------------------------------------------- */
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+body.has-chat .empty { display: none; }
+
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem; }
 
 .turn-student {
   justify-self: end;
   max-width: 85%;
   background: var(--student);
-  border-radius: 1rem 1rem 0.25rem 1rem;
-  padding: 0.6rem 0.9rem;
+  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
+  padding: 0.55rem 0.95rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .turn-reply { max-width: 100%; }
-.turn-reply p { margin: 0 0 0.75rem; }
-.turn-reply ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
-.turn-reply li { margin-bottom: 0.35rem; }
+.reply-text { max-width: 38rem; }
+.turn-reply p { margin: 0 0 0.7rem; }
+.turn-reply ul { margin: 0 0 0.7rem; padding-left: 1.2rem; }
+.turn-reply li { margin-bottom: 0.3rem; }
+.turn-reply strong { font-weight: 700; }
 
 .turn-reply.is-crisis .reply-text {
-  border-left: 6px solid var(--signal);
-  padding-left: 0.9rem;
+  border-left: 5px solid var(--signal);
+  padding-left: 0.95rem;
 }
 
-.signs { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
-.signs .sign { font-weight: 400; }
-.sign-title { display: block; font-weight: 700; }
-.sign-meta { display: block; font-size: var(--step--1); opacity: 0.85; }
+.pending { color: var(--muted); display: inline-flex; gap: 0.3rem; align-items: center; margin: 0; }
+.pending .dot {
+  width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; opacity: 0.35;
+}
 
-.pending { color: var(--muted); font-style: italic; }
+/* ---- Office cards: a sign plate over a compact directory panel ------- */
 
-/* Composer pinned to the bottom of the viewport. */
+.offices {
+  list-style: none; margin: 1rem 0 0; padding: 0;
+  display: grid; gap: 0.65rem;
+  max-width: 34rem;
+}
+.office { background: var(--panel); border-radius: 0 0 var(--radius) var(--radius); }
+.office .sign { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.office-body { padding: 0.55rem 0.8rem 0.7rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.office-summary {
+  margin: 0 0 0.45rem;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.office-hours { margin: 0 0 0.5rem; font-size: var(--step--1); color: var(--muted); }
+.office-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.action {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  min-height: 2.75rem; padding: 0 0.7rem;
+  border: 1.5px solid var(--sign); border-radius: var(--radius);
+  color: var(--sign); background: transparent;
+  font-size: var(--step--1); font-weight: 650;
+  text-decoration: none; font-variant-numeric: tabular-nums;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.action:hover { background: var(--sign); color: var(--sign-ink); text-decoration: none; }
+@media (prefers-color-scheme: dark) { .action { color: #7fc8b2; border-color: #3f8f7a; } }
+.more-offices { max-width: 34rem; margin-top: 0.6rem; }
+.more-offices > summary {
+  display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer;
+  color: var(--sign); font-weight: 650; font-size: var(--step--1);
+}
+@media (prefers-color-scheme: dark) { .more-offices > summary { color: #7fc8b2; } }
+.more-offices .offices { margin-top: 0.3rem; }
+.office-checked { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); }
+
+/* ---- Composer --------------------------------------------------------- */
+
 .composer {
   position: sticky; bottom: 0; z-index: 4;
   background: var(--paper);
   border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
-  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  padding-top: 0.7rem;
+  padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
 }
 .about {
-  border: 0; margin: 0 0 0.5rem; padding: 0;
-  display: flex; gap: 1rem; align-items: center;
+  border: 0; margin: 0 0 0.35rem; padding: 0;
+  display: flex; gap: 0.25rem; align-items: center;
   font-size: var(--step--1);
 }
 .about legend { float: left; margin-right: 0.25rem; color: var(--muted); padding: 0; }
-.about label { display: inline-flex; gap: 0.35rem; align-items: center; min-height: 2.75rem; padding: 0 0.5rem; cursor: pointer; }
+.about label { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 2.75rem; padding: 0 0.55rem; cursor: pointer; }
 .about input { accent-color: var(--sign); width: 1.1rem; height: 1.1rem; margin: 0; }
 
 .row { display: flex; gap: 0.5rem; align-items: stretch; }
@@ -208,87 +294,131 @@ textarea {
   resize: vertical;
   font: inherit;
   color: var(--ink);
-  background: #fff;
-  border: 2px solid var(--ink);
-  border-radius: 0.4rem;
-  padding: 0.55rem 0.7rem;
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
+textarea:focus-visible { outline: none; border-color: var(--sign); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sign) 30%, transparent); }
 textarea:disabled { background: var(--student); border-color: var(--line); }
 
 button { font: inherit; }
 #send {
-  border: 0; border-radius: 0.4rem;
-  padding: 0 1.25rem;
+  border: 0; border-radius: var(--radius);
+  padding: 0 1.3rem;
   background: var(--ink); color: var(--paper);
   font-weight: 700; cursor: pointer;
+  transition: transform 120ms var(--ease);
 }
+#send:active { transform: translateY(1px); }
 #send:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
 
-.status { margin: 0.4rem 0 0; font-size: var(--step--1); color: var(--muted); min-height: 1.4em; }
+.status { margin: 0.35rem 0 0; font-size: var(--step--1); color: var(--muted); min-height: 1.4em; }
 .status.is-warning { color: var(--ink); font-weight: 700; }
 
-.tools { display: flex; gap: 1.25rem; margin-top: 0.25rem; }
+.load-progress {
+  display: block; width: 100%; height: 0.3rem; margin: 0.3rem 0 0;
+  border: 0; border-radius: 1rem; overflow: hidden;
+  background: var(--line); color: var(--sign); accent-color: var(--sign); appearance: none;
+}
+.load-progress::-webkit-progress-bar { background: var(--line); }
+.load-progress::-webkit-progress-value { background: var(--sign); transition: width 200ms linear; }
+.load-progress::-moz-progress-bar { background: var(--sign); }
+.load-progress[hidden] { display: none; }
+
+.tools { display: flex; gap: 1.25rem; margin-top: 0.2rem; }
 .quiet {
-  border: 0; background: none; padding: 0.25rem 0;
-  color: var(--sign); text-decoration: underline; text-underline-offset: 0.15em;
+  border: 0; background: none; padding: 0.3rem 0;
+  color: var(--sign); text-decoration: underline; text-underline-offset: 0.18em;
   cursor: pointer; font-size: var(--step--1);
 }
+@media (prefers-color-scheme: dark) { .quiet { color: #7fc8b2; } }
 .quiet:disabled { color: var(--muted); text-decoration: none; cursor: default; }
 
-.colophon {
-  padding-top: 1.5rem; padding-bottom: 2.5rem;
-  font-size: var(--step--1); color: var(--muted);
-}
-.colophon p { margin: 0 0 0.6rem; max-width: 36rem; }
-.colophon strong { color: var(--ink); }
-.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+/* ---- Colophon --------------------------------------------------------- */
 
-@media (min-width: 48rem) {
-  :root { --space: 1.5rem; }
-  .masthead { padding-top: 4rem; }
-  .masthead h1 { font-size: 4.5rem; }
+.colophon { padding-top: 1.5rem; padding-bottom: 2.5rem; font-size: var(--step--1); color: var(--muted); }
+.colophon p { margin: 0 0 0.6rem; max-width: 34rem; }
+.colophon strong { color: var(--ink); font-weight: 650; }
+.links { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+
+/* Once a conversation starts on a phone, the masthead steps back. */
+body.has-chat .masthead { padding-top: 1rem; }
+body.has-chat .masthead h1 { font-size: var(--step-3); }
+body.has-chat .lede, body.has-chat .start { display: none; }
+
+/* ---- Desktop: a directory rail beside the conversation ---------------- */
+
+@media (min-width: 64rem) {
+  :root { --space: 2rem; }
+  body {
+    display: grid;
+    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .crisis { grid-column: 1 / -1; }
+  .crisis p { max-width: none; }
+  .rail {
+    display: flex; flex-direction: column;
+    position: sticky; top: 3.3rem; align-self: start;
+    height: calc(100vh - 3.3rem); overflow-y: auto;
+    border-right: 1px solid var(--line);
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  .masthead, .start, .colophon { max-width: none; margin: 0; }
+  .masthead { padding-top: 3rem; }
+  .masthead h1 { font-size: 3.75rem; }
+  .colophon { margin-top: auto; }
+  .stage { min-height: calc(100vh - 3.3rem); }
+  .stage > main, .composer { max-width: 46rem; }
+  .stage > main { padding-top: 3rem; }
+  /* The rail keeps its masthead and signs during a conversation. */
+  body.has-chat .masthead { padding-top: 3rem; }
+  body.has-chat .masthead h1 { font-size: 3.75rem; }
+  body.has-chat .lede, body.has-chat .start { display: block; }
 }
+
+/* ---- Motion: one moment. Signs mount, left to right, in sequence. ----- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .turn-reply.is-new .signs .sign {
-    animation: slide-in 320ms ease-out both;
+  .sign--starter, .turn-reply.is-new .offices .sign {
+    animation: mount 520ms var(--ease) both;
   }
-  .turn-reply.is-new .signs li:nth-child(2) .sign { animation-delay: 60ms; }
-  .turn-reply.is-new .signs li:nth-child(3) .sign { animation-delay: 120ms; }
+  .starters li:nth-child(2) .sign, .offices li:nth-child(2) .sign { animation-delay: 70ms; }
+  .starters li:nth-child(3) .sign, .offices li:nth-child(3) .sign { animation-delay: 140ms; }
+  .starters li:nth-child(4) .sign, .offices li:nth-child(4) .sign { animation-delay: 210ms; }
+  .turn-reply.is-new .office-body { animation: settle 420ms 180ms var(--ease) both; }
+  .turn-reply.is-new .reply-text, .turn-student { animation: settle 280ms var(--ease) both; }
+  .pending .dot { animation: breathe 1.2s ease-in-out infinite; }
+  .pending .dot:nth-child(2) { animation-delay: 0.15s; }
+  .pending .dot:nth-child(3) { animation-delay: 0.3s; }
 }
-@keyframes slide-in {
-  from { transform: translateX(-0.75rem); opacity: 0; }
-  to { transform: none; opacity: 1; }
+@keyframes mount {
+  from { clip-path: polygon(0 0, 0 0, 0 50%, 0 100%, 0 100%); }
+  to { clip-path: var(--plate); }
+}
+@keyframes settle {
+  from { opacity: 0; transform: translateY(0.35rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
 }
 
 @media (forced-colors: active) {
-  .sign { border: 2px solid CanvasText; clip-path: none; }
+  .sign { border: 2px solid CanvasText; clip-path: none; animation: none; }
+  .crisis a, .action { border-color: CanvasText; }
 }
 
-/* Once a conversation starts, the masthead steps back. */
-body.has-chat .masthead { padding-top: 1rem; }
-body.has-chat .masthead h1 { font-size: var(--step-3); }
-body.has-chat .lede { display: none; }
-
-/* First-visit download. The bar is quiet: the crisis strip above stays the loudest thing on the page. */
-.load-progress {
-  display: block;
-  width: 100%;
-  height: 0.35rem;
-  margin: 0.3rem 0 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--line);
-  color: var(--sign);
-  accent-color: var(--sign);
-  appearance: none;
+@media print {
+  .crisis, .composer, .skip { position: static; }
+  .composer, .start { display: none; }
 }
-.load-progress::-webkit-progress-bar { background: var(--line); }
-.load-progress::-webkit-progress-value { background: var(--sign); }
-.load-progress::-moz-progress-bar { background: var(--sign); }
-.load-progress[hidden] { display: none; }
 
 /* Framed by another site (frame-guard.js): only the crisis strip and a link out. */
 .framed-note { display: none; }
 .is-framed body > :not(.crisis):not(.framed-note) { display: none; }
+.is-framed body { display: block; }
 .is-framed .framed-note { display: block; padding-top: 2rem; font-size: var(--step-1); }

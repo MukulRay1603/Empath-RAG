@@ -65,6 +65,9 @@ class ServiceNode:
             "why_retrieved": why,
             "documents": list(self.documents) if self.documents else [],
             "last_verified": self.last_verified,
+            # For the reply's office card: how to reach the office.
+            "contact": self.contact if self.contact and self.contact != "unknown" else "",
+            "hours": self.hours if self.hours and self.hours != "unknown" else "",
         }
 
 

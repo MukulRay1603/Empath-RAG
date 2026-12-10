@@ -7,7 +7,8 @@
   <meta name="description" content="Tell it what is going on and it points you to the University of Maryland office or service that fits. Runs entirely in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#e8b23a">
   <link rel="stylesheet" href="styles.css">
   <script src="frame-guard.js"></script>
 </head>
@@ -15,19 +16,20 @@
   <a class="skip" href="#composer-input">Skip to the message box</a>
 
   <aside class="crisis" aria-label="Crisis help">
-    <p>Thinking about suicide or in danger right now? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>.</p>
+    <p><span class="crisis-text">Thinking about suicide or in danger right now?</span>
+      <span class="crisis-actions"><a href="tel:988">Call 988</a><a href="sms:988">Text 988</a><a href="tel:911">Call 911</a></span></p>
   </aside>
 
   <section class="framed-note" aria-label="Open EmpathRAG directly">
     <p>This page is being shown inside another website. To use EmpathRAG, <a id="open-direct" href="./" target="_blank" rel="noopener">open it on its own page</a>.</p>
   </section>
 
+  <div class="rail">
   <header class="masthead">
     <h1>EmpathRAG</h1>
     <p class="lede">Tell it what is going on. It points you to the University of Maryland office or service that fits, and to 988 when it matters.</p>
   </header>
 
-  <main id="main">
     <section class="start" id="start" aria-labelledby="start-title">
       <h2 id="start-title">Where do I go when</h2>
       <ul class="starters">
@@ -38,6 +40,20 @@
       </ul>
     </section>
 
+  <footer class="colophon">
+    <p><strong>Runs entirely in your browser.</strong> What you type is not sent to any server and is gone when you close the tab.</p>
+    <p>Not a counselor, therapist or emergency service. A student research project from the University of Maryland (MSML641), not a UMD service.</p>
+    <ul class="links">
+      <li><a href="research/">How it works and how it was tested</a></li>
+      <li><a href="https://github.com/MukulRay1603/Empath-RAG">Source code</a></li>
+      <li><a href="https://github.com/MukulRay1603/Empath-RAG/tree/legacy-v1">Version 1</a></li>
+    </ul>
+  </footer>
+  </div>
+
+  <div class="stage">
+  <main id="main">
+    <p class="empty">Pick a sign, or say it in your own words. Nothing you type leaves this device.</p>
     <ol class="log" id="log" aria-live="polite" aria-label="Conversation"></ol>
   </main>
 
@@ -59,15 +75,7 @@
       <button type="button" id="reset" class="quiet" disabled>New conversation</button>
     </div>
   </form>
-
-  <footer class="colophon">
-    <p><strong>Runs entirely in your browser.</strong> What you type is not sent to any server and is gone when you close the tab.</p>
-    <p>Not a counselor, therapist or emergency service. A student research project from the University of Maryland (MSML641), not a UMD service.</p>
-    <ul class="links">
-      <li><a href="https://github.com/MukulRay1603/Empath-RAG">How it works and how it was tested</a></li>
-      <li><a href="https://github.com/MukulRay1603/Empath-RAG/tree/legacy-v1">Version 1 of the project</a></li>
-    </ul>
-  </footer>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>

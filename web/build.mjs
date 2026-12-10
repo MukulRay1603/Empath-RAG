@@ -73,14 +73,13 @@ async function main() {
   for (const f of ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) {
     copy(path.join(ort, f), path.join(DIST, "vendor", "ort", f));
   }
-  const fonts = path.join(NM, "@fontsource", "atkinson-hyperlegible", "files");
-  for (const w of ["400", "700"]) {
-    for (const style of ["normal", "italic"]) {
-      const f = `atkinson-hyperlegible-latin-${w}-${style}.woff2`;
-      copy(path.join(fonts, f), path.join(DIST, "fonts", f));
-    }
+  // Atkinson Hyperlegible Next, variable weight 200-800 (two files, 71 KB).
+  const fonts = path.join(NM, "@fontsource-variable", "atkinson-hyperlegible-next");
+  for (const style of ["normal", "italic"]) {
+    const f = `atkinson-hyperlegible-next-latin-wght-${style}.woff2`;
+    copy(path.join(fonts, "files", f), path.join(DIST, "fonts", f));
   }
-  copy(path.join(NM, "@fontsource", "atkinson-hyperlegible", "LICENSE"), path.join(DIST, "fonts", "OFL.txt"));
+  copy(path.join(fonts, "LICENSE"), path.join(DIST, "fonts", "OFL.txt"));
 
   for (const rel of MODEL_FILES) {
     await fetchModelFile(rel, path.join(DIST, "models", MODEL_ID, rel));

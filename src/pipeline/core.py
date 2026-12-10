@@ -1108,6 +1108,11 @@ def _source_summaries(rows: list[dict]) -> list[dict]:
             # Trust signal: surface the verification date in the UI so users
             # (especially clinicians) can see how fresh the link is.
             "last_verified": row.get("last_verified") or row.get("last_checked", ""),
+            # How to reach the office, and what it is, for the office card.
+            # Registry text only: never the student's message.
+            "contact": row.get("contact", ""),
+            "hours": row.get("hours", ""),
+            "text": row.get("text", "") if row.get("why_retrieved", "").startswith("resource registry") else "",
         }
         for row in rows
     ]

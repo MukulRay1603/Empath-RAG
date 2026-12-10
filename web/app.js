@@ -90,7 +90,7 @@ worker.onmessage = (event) => {
 function safeHref(url) {
   try {
     const u = new URL(url, location.href);
-    if (u.protocol === "https:" || u.protocol === "tel:" || u.protocol === "sms:") return u.href;
+    if (["https:", "tel:", "sms:", "mailto:"].includes(u.protocol)) return u.href;
   } catch {
     /* fall through */
   }
@@ -163,27 +163,91 @@ function domainOf(url) {
   }
 }
 
-function renderSigns(sources) {
+const PHONE_RE = /\b(?:\d{3}-\d{3}-\d{4}|988|911)\b/g;
+const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+
+function contactsOf(contact) {
+  const text = contact || "";
+  return {
+    phones: [...new Set(text.match(PHONE_RE) || [])].slice(0, 2),
+    emails: [...new Set(text.match(EMAIL_RE) || [])].slice(0, 1),
+  };
+}
+
+// Registry descriptions written for maintainers, not students, are skipped.
+function studentSummary(text) {
+  if (!text || /curated corpus|present in the/i.test(text)) return "";
+  return text;
+}
+
+function actionLink(href, label, ariaLabel) {
+  const safe = safeHref(href);
+  if (!safe) return null;
+  const a = document.createElement("a");
+  a.className = "action";
+  a.href = safe;
+  a.textContent = label;
+  if (ariaLabel) a.setAttribute("aria-label", ariaLabel);
+  if (safe.startsWith("https:")) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+  return a;
+}
+
+function renderOffices(sources) {
   const list = document.createElement("ul");
-  list.className = "signs";
+  list.className = "offices";
   list.setAttribute("aria-label", "Places that can help");
   for (const s of sources) {
     const href = safeHref(s.url || "");
     if (!href || !s.title) continue;
     const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.className = "sign";
-    a.href = href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    const title = document.createElement("span");
-    title.className = "sign-title";
-    title.textContent = s.title;
-    const meta = document.createElement("span");
-    meta.className = "sign-meta";
-    meta.textContent = s.last_verified ? `${domainOf(href)}, link checked ${s.last_verified}` : domainOf(href);
-    a.append(title, meta);
-    li.append(a);
+    li.className = "office";
+
+    const plate = document.createElement("a");
+    plate.className = "sign";
+    plate.href = href;
+    plate.target = "_blank";
+    plate.rel = "noopener noreferrer";
+    plate.textContent = s.title;
+
+    const body = document.createElement("div");
+    body.className = "office-body";
+    const summary = studentSummary(s.text);
+    if (summary) {
+      const p = document.createElement("p");
+      p.className = "office-summary";
+      p.textContent = summary;
+      body.append(p);
+    }
+    if (s.hours) {
+      const p = document.createElement("p");
+      p.className = "office-hours";
+      p.textContent = s.hours;
+      body.append(p);
+    }
+    const actions = document.createElement("div");
+    actions.className = "office-actions";
+    const { phones, emails } = contactsOf(s.contact);
+    for (const phone of phones) {
+      const a = actionLink(`tel:${phone.replace(/-/g, "")}`, `Call ${phone}`, `Call ${s.title} at ${phone}`);
+      if (a) actions.append(a);
+    }
+    for (const email of emails) {
+      const a = actionLink(`mailto:${email}`, "Email", `Email ${s.title} at ${email}`);
+      if (a) actions.append(a);
+    }
+    const site = actionLink(href, "Website", `${s.title} website, ${domainOf(href)}`);
+    if (site) actions.append(site);
+    body.append(actions);
+    if (s.last_verified) {
+      const p = document.createElement("p");
+      p.className = "office-checked";
+      p.textContent = `${domainOf(href)}, details checked ${s.last_verified}`;
+      body.append(p);
+    }
+    li.append(plate, body);
     list.append(li);
   }
   return list.children.length ? list : null;
@@ -198,7 +262,16 @@ function addStudentTurn(text) {
   reply.className = "turn-reply";
   const p = document.createElement("p");
   p.className = "pending";
-  p.textContent = "Reading…";
+  const label = document.createElement("span");
+  label.className = "visually-hidden";
+  label.textContent = "Reading";
+  p.append(label);
+  for (let i = 0; i < 3; i += 1) {
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    dot.setAttribute("aria-hidden", "true");
+    p.append(dot);
+  }
   reply.append(p);
   log.append(reply);
   reply.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -218,8 +291,19 @@ function renderReply(slot, result) {
   // check-in turn shows none: the direct question and 988 come first.
   const showSigns = result.intercept || (result.stage === "offer" && !result.checkin);
   if (showSigns) {
-    const signs = renderSigns(result.sources);
+    // Three offices up front; the rest one tap away, so the reply stays short.
+    const sources = result.sources || [];
+    const signs = renderOffices(sources.slice(0, 3));
     if (signs) slot.append(signs);
+    const extra = renderOffices(sources.slice(3));
+    if (extra) {
+      const more = document.createElement("details");
+      more.className = "more-offices";
+      const summary = document.createElement("summary");
+      summary.textContent = `More places that can help (${extra.children.length})`;
+      more.append(summary, extra);
+      slot.append(more);
+    }
   }
   plan.push({ action: result.action, sources: showSigns ? result.sources : [] });
   saveBtn.disabled = false;
@@ -303,7 +387,9 @@ saveBtn.addEventListener("click", () => {
     for (const s of p.sources || []) {
       if (!s.url || seen.has(s.url)) continue;
       seen.add(s.url);
-      lines.push(`- ${s.title}: ${s.url}`);
+      const { phones, emails } = contactsOf(s.contact);
+      const reach = [...phones, ...emails].join(", ");
+      lines.push(`- ${s.title}: ${s.url}${reach ? ` (${reach})` : ""}${s.hours ? `. ${s.hours}` : ""}`);
     }
   }
   const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown" });
