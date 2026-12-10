@@ -9,6 +9,10 @@
   <meta name="referrer" content="no-referrer">
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="theme-color" content="#e8b23a">
+  <meta property="og:title" content="EmpathRAG: find the right UMD support office">
+  <meta property="og:description" content="A support navigator for University of Maryland students that runs entirely in the browser. Nothing you type leaves your device.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="frame-guard.js"></script>
 </head>
@@ -53,7 +57,13 @@
 
   <div class="stage">
   <main id="main">
-    <p class="empty">Pick a sign, or say it in your own words. Nothing you type leaves this device.</p>
+    <div class="welcome" id="welcome">
+      <div class="loader" id="loader" aria-hidden="true">
+        <span class="loader-plate"><span class="loader-label" id="loader-label">Getting ready</span></span>
+        <span class="loader-fill" id="loader-fill"><span class="loader-label" id="loader-label-on">Getting ready</span></span>
+      </div>
+      <p class="empty" id="empty">Pick a sign, or say it in your own words. You can start now: your message sends the moment the app is ready. Nothing you type leaves this device.</p>
+    </div>
     <ol class="log" id="log" aria-live="polite" aria-label="Conversation"></ol>
   </main>
 
@@ -65,8 +75,8 @@
     </fieldset>
     <div class="row">
       <label class="visually-hidden" for="composer-input">Your message</label>
-      <textarea id="composer-input" rows="2" maxlength="2000" placeholder="What's going on?" disabled></textarea>
-      <button type="submit" id="send" disabled>Send</button>
+      <textarea id="composer-input" rows="2" maxlength="2000" placeholder="What's going on?"></textarea>
+      <button type="submit" id="send">Send</button>
     </div>
     <p class="status" id="status" role="status">Loading. The first visit downloads about 64 MB, then your browser keeps a copy.</p>
     <progress id="load-progress" class="load-progress" max="100" aria-label="Download progress"></progress>

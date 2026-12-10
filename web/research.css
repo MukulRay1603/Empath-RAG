@@ -116,3 +116,18 @@ body.doc-page { display: block; }
   .prose h2, .prose h3 { break-after: avoid; }
   .table-wrap, .prose pre { break-inside: avoid; }
 }
+
+/* Reading progress: a thin line under the crisis strip that follows the
+   scroll position. CSS only; browsers without scroll timelines skip it. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .doc-page .crisis::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      background: var(--sign);
+      transform-origin: 0 50%;
+      animation: read-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes read-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }

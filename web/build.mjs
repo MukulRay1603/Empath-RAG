@@ -45,7 +45,7 @@ async function main() {
   fs.mkdirSync(DIST, { recursive: true });
   for (const entry of fs.readdirSync(DIST)) fs.rmSync(path.join(DIST, entry), { recursive: true, force: true });
 
-  for (const f of ["index.html", "styles.css", "research.css", "app.js", "frame-guard.js", "worker.mjs", "engine.mjs"]) {
+  for (const f of ["index.html", "favicon.svg", "styles.css", "research.css", "app.js", "frame-guard.js", "worker.mjs", "engine.mjs"]) {
     copy(path.join(WEB, f), path.join(DIST, f));
   }
   copy(path.join(REPO, "LICENSE"), path.join(DIST, "LICENSE.txt"));

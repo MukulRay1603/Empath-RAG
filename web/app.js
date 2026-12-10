@@ -11,6 +11,9 @@ const saveBtn = $("save");
 const resetBtn = $("reset");
 const start = $("start");
 const loadBar = $("load-progress");
+const loader = $("loader");
+const loaderLabels = [$("loader-label"), $("loader-label-on")];
+const welcome = $("welcome");
 
 // frame-guard.js marks the page when another site frames it: show the crisis
 // strip and a link out, and do not start the engine.
@@ -27,6 +30,13 @@ let ready = false;
 let waiting = 0;
 const pending = new Map();
 const plan = []; // { action, sources } per reply, for "Save my plan"
+// Messages sent before the engine is ready wait here, then go in order.
+const queued = [];
+
+function setLoader(percent, label) {
+  loader.style.setProperty("--p", `${percent}%`);
+  if (label) for (const el of loaderLabels) el.textContent = label;
+}
 
 function newSessionId() {
   const bytes = new Uint8Array(8);
@@ -51,13 +61,18 @@ worker.onmessage = (event) => {
   } else if (msg.type === "bytes") {
     // Capped below 100 until the engine says it is ready: the total is the
     // build's estimate, and the last step after downloading is starting up.
-    if (msg.total > 0) loadBar.value = Math.min(99, Math.floor((100 * msg.loaded) / msg.total));
+    if (msg.total > 0) {
+      const pct = Math.min(99, Math.floor((100 * msg.loaded) / msg.total));
+      loadBar.value = pct;
+      setLoader(pct, `Getting ready ${pct}%`);
+    }
   } else if (msg.type === "ready") {
     ready = true;
     loadBar.hidden = true;
-    input.disabled = false;
-    send.disabled = false;
+    setLoader(100, "Ready");
+    loader.classList.add("is-ready");
     resetBtn.disabled = false;
+    for (const q of queued.splice(0)) worker.postMessage(q);
     if (msg.semantic) {
       setStatus("");
     } else {
@@ -81,6 +96,15 @@ worker.onmessage = (event) => {
     if (!waiting) send.disabled = false;
   } else if (msg.type === "fatal") {
     loadBar.hidden = true;
+    loader.classList.add("is-failed");
+    setLoader(0, "Could not start");
+    for (const q of queued.splice(0)) {
+      const slot = pending.get(q.id);
+      pending.delete(q.id);
+      if (slot) renderFailure(slot);
+    }
+    waiting = 0;
+    send.disabled = false;
     setStatus("This browser could not start the app. If you need someone now, call or text 988.", true);
   }
 };
@@ -321,16 +345,22 @@ function renderFailure(slot) {
 
 function submit(text) {
   text = text.trim();
-  if (!text || !ready) return;
+  if (!text) return;
   start.hidden = true;
   document.body.classList.add("has-chat");
   turnIndex += 1;
   const id = `${sessionId}-${turnIndex}`;
   pending.set(id, addStudentTurn(text));
   waiting += 1;
-  send.disabled = true;
   const audienceMode = form.elements.about.value;
-  worker.postMessage({ type: "turn", id, text, sessionId, audienceMode, turnIndex });
+  const msg = { type: "turn", id, text, sessionId, audienceMode, turnIndex };
+  if (ready) {
+    send.disabled = true;
+    worker.postMessage(msg);
+  } else {
+    queued.push(msg);
+    setStatus("Your message will send as soon as the app is ready.");
+  }
 }
 
 form.addEventListener("submit", (e) => {
@@ -349,9 +379,10 @@ input.addEventListener("keydown", (e) => {
 
 for (const btn of document.querySelectorAll(".sign--starter")) {
   btn.addEventListener("click", () => {
+    // One tap: the sign is the message.
     if (btn.dataset.friend) form.elements.about.value = "helping_friend";
-    input.value = btn.dataset.text;
-    input.focus();
+    submit(btn.dataset.text);
+    input.focus({ preventScroll: true });
   });
 }
 
@@ -361,6 +392,7 @@ resetBtn.addEventListener("click", () => {
   turnIndex = 0;
   plan.length = 0;
   log.replaceChildren();
+  queued.length = 0;
   start.hidden = false;
   document.body.classList.remove("has-chat");
   saveBtn.disabled = true;

@@ -93,6 +93,7 @@ function shell({ title, description, body, depth = 1 }) {
   <link rel="preload" href="${up}fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${up}styles.css">
   <link rel="stylesheet" href="${up}research.css">
+  <link rel="icon" href="${up}favicon.svg" type="image/svg+xml">
   <script src="${up}frame-guard.js"></script>
 </head>
 <body class="doc-page">
