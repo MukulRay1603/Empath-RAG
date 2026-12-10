@@ -21,7 +21,7 @@ const MODEL_REVISION = "ea104dacec62c0de699686887e3f920caeb4f3e3";
 const MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"];
 
 const PY_DIRS = [["src/pipeline", ".py"]];
-const PY_FILES = ["data/curated/service_graph.jsonl", "data/curated/risk_exemplars.jsonl"];
+const PY_FILES = ["data/curated/service_graph.jsonl", "data/curated/risk_exemplars.jsonl", "data/curated/route_exemplars.jsonl"];
 
 function copy(src, dst) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });

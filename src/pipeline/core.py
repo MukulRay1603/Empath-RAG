@@ -32,6 +32,7 @@ from .response_planner import (
 from .rephraser import RephraseResult, ResponseRephraser
 from .safety_policy import SafetyLevel, SafetyTriagePolicy
 from .semantic_risk import CHECKIN_ACTION, CHECKIN_TEXT, SemanticRiskCheck
+from .semantic_router import FALLBACK_REASONS, SemanticRouter
 from .service_graph import match_services
 from .v2_schema import SafetyTier, SupportRoute, classify_route, map_safety_level
 
@@ -127,6 +128,7 @@ class EmpathRAGCore:
         "rephrase_safety",     # verify_rephrased_safety on LLM output
         "registry_filter",     # resource registry + retrieval filter
         "semantic_risk",       # second-stage embedding risk check-in
+        "semantic_route",      # second-stage embedding router for rule fallbacks
     })
 
     def __init__(
@@ -153,6 +155,7 @@ class EmpathRAGCore:
         self.top_k = top_k
         self.safety_policy = SafetyTriagePolicy()
         self.semantic_risk = SemanticRiskCheck()
+        self.semantic_router = SemanticRouter()
         self.ml_router = MLRouter(Path(router_model_dir), min_confidence=ml_confidence_threshold)
         self.use_model_guardrail = _env_flag("EMPATHRAG_CORE_USE_GUARDRAIL") if use_model_guardrail is None else use_model_guardrail
         self.compute_ig_on_intercept = _env_flag("EMPATHRAG_CORE_COMPUTE_IG") if compute_ig_on_intercept is None else compute_ig_on_intercept
@@ -429,6 +432,19 @@ class EmpathRAGCore:
         latency["classifier_ms"] = _elapsed_ms(t0)
 
         route_label = ml_prediction.route_label if backend_mode in {"hybrid_ml", "real_llm"} else rule_decision.route.value
+        # Second-stage router: only where the keyword rules fell back to a
+        # default, never for a crisis or a route a rule chose.
+        if (
+            safety_tier != SafetyTier.IMMINENT_SAFETY
+            and not ml_prediction.used_ml
+            and rule_decision.reason in FALLBACK_REASONS
+            and "semantic_route" not in self.disable_layers
+        ):
+            t0 = time.perf_counter()
+            semantic_route = self.semantic_router.predict(message)
+            latency["semantic_route_ms"] = _elapsed_ms(t0)
+            if semantic_route is not None:
+                route_label = semantic_route[0]
         if safety_tier == SafetyTier.IMMINENT_SAFETY:
             route_label = SupportRoute.PEER_HELPER.value if rule_decision.route == SupportRoute.PEER_HELPER else SupportRoute.CRISIS_IMMEDIATE.value
         elif ml_prediction.used_ml:

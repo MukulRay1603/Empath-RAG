@@ -6,7 +6,8 @@ rules. A fixed split (see ``split_of``) puts about half in a dev set, which
 may be used to tune or build the router, and half in a test set, which must
 never be used for that: report it, don't tune on it.
 
-    python eval/run_routing_eval.py                  # dev split
+    python eval/run_routing_eval.py                  # dev split (inflated with the router on:
+                                                     # dev messages are the router's own examples)
     python eval/run_routing_eval.py --split test     # held-out split
     python eval/run_routing_eval.py --split test --out eval/results/routing_eval_test.json
 """
@@ -80,6 +81,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--min-accuracy", type=float, default=None, help="exit 1 if route accuracy is below this")
     parser.add_argument("--no-semantic-route", action="store_true", help="rules only, no embedding router")
     args = parser.parse_args()
 
@@ -100,6 +102,9 @@ def main() -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {args.out}")
+    if args.min_accuracy is not None and res["route_accuracy"] < args.min_accuracy:
+        print(f"FAIL: route accuracy {res['route_accuracy']} below {args.min_accuracy}")
+        return 1
     return 0
 
 

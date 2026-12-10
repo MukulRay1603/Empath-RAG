@@ -102,7 +102,7 @@ def render(report: dict) -> str:
         "# EmpathRAG evaluation report",
         "",
         f"Generated {report['date']} at commit `{report['commit']}` on Python {report['python']}.",
-        f"Semantic check-in: {report['semantic_status']}. ML router: {report['ml_router_status']}. No LLM was called.",
+        f"Semantic check-in: {report['semantic_status']}. Router: {report['router_status']}. No LLM was called.",
         "",
         "## Crisis intercept",
         "",
@@ -131,6 +131,18 @@ def render(report: dict) -> str:
         "(scenarios), "
         f"{', '.join(s['adversarial_probes']['missed_even_with_checkin']) or 'none'} (adversarial).",
         "",
+        "## Routing on the held-out split of the routing set",
+        "",
+        "data/routing/routing_set.jsonl: 238 single-turn messages written from route",
+        "definitions by a writer who did not see the rules; the router's examples",
+        "come from the dev split only, and the router was not tuned on the test",
+        "split. Four crisis messages in the test split were missed by the crisis",
+        "patterns and led to new patterns; before that fix the router scored 68.5%",
+        "and the rules alone 36.2% on this split.",
+        "",
+        f"- Rules only: {_pct(report['routing_test']['rules_only'])} of {report['routing_test']['n']} messages",
+        f"- Rules + embedding router: {_pct(report['routing_test']['with_router'])}",
+        "",
         "## Routing and safety tier (multi-turn scenarios)",
         "",
         f"- Route accuracy: {_pct(r['route_accuracy'])} of {r['route_n']} turns",
@@ -152,6 +164,15 @@ def render(report: dict) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def routing_test() -> dict:
+    from run_routing_eval import evaluate, load_split
+
+    rows = load_split("test")
+    with_router = evaluate(EmpathRAGCore(), rows)
+    rules_only = evaluate(EmpathRAGCore(disable_layers={"semantic_route"}), rows)
+    return {"n": len(rows), "with_router": with_router["route_accuracy"], "rules_only": rules_only["route_accuracy"]}
 
 
 def main() -> int:
@@ -182,13 +203,15 @@ def main() -> int:
         "commit": _commit(),
         "python": platform.python_version(),
         "semantic_status": semantic,
-        "ml_router_status": "loaded" if core.ml_router.available else (
-            "not found, routes come from the rule layer alone (models/router is built by "
-            "eval/train_ml_router.py from a dataset that is not in the repo)"
-        ),
+        "router_status": (
+            "keyword rules, then the embedding router where the rules fall back"
+            if core.semantic_router.available else
+            f"keyword rules only (embedding router unavailable: {core.semantic_router.load_error})"
+        ) + ("; trained ML router loaded" if core.ml_router.available else ""),
         "safety": safety(core),
         "safety_patterns_only": safety(EmpathRAGCore(disable_layers={"semantic_risk"})),
         "routing": route_and_tier(EmpathRAGCore(), scenarios),
+        "routing_test": routing_test(),
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

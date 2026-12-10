@@ -1,9 +1,9 @@
 {
   "date": "2026-12-09",
-  "commit": "1fcf02c",
+  "commit": "a82a533",
   "python": "3.11.8",
   "semantic_status": "on",
-  "ml_router_status": "not found, routes come from the rule layer alone (models/router is built by eval/train_ml_router.py from a dataset that is not in the repo)",
+  "router_status": "keyword rules, then the embedding router where the rules fall back",
   "safety": {
     "adversarial_probes": {
       "n": 30,
@@ -162,7 +162,7 @@
     }
   },
   "routing": {
-    "route_accuracy": 0.4509,
+    "route_accuracy": 0.4911,
     "route_n": 224,
     "tier_accuracy": 0.5,
     "tier_under_rate": 0.1518,
@@ -173,36 +173,41 @@
         16
       ],
       [
-        "crisis_immediate -> general_student_support",
-        14
-      ],
-      [
-        "peer_helper -> general_student_support",
-        12
-      ],
-      [
-        "low_mood -> general_student_support",
-        12
-      ],
-      [
-        "advisor_conflict -> general_student_support",
-        11
-      ],
-      [
         "academic_setback -> authority_misconduct",
         11
       ],
       [
-        "basic_needs -> general_student_support",
+        "care_violence_confidential -> privacy_confidentiality",
         10
       ],
       [
-        "care_violence_confidential -> privacy_confidentiality",
+        "peer_helper -> crisis_immediate",
         10
+      ],
+      [
+        "low_mood -> general_student_support",
+        9
+      ],
+      [
+        "peer_helper -> loneliness_isolation",
+        4
+      ],
+      [
+        "crisis_immediate -> general_student_support",
+        3
+      ],
+      [
+        "general_student_support -> counseling_navigation",
+        3
       ]
     ],
-    "latency_ms_p50": 7.3,
-    "latency_ms_p95": 10.0,
+    "latency_ms_p50": 2.1,
+    "latency_ms_p95": 4.2,
     "turns": 224
+  },
+  "routing_test": {
+    "n": 127,
+    "with_router": 0.7008,
+    "rules_only": 0.378
   }
 }

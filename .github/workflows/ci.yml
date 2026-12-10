@@ -47,6 +47,9 @@ jobs:
       - name: Crisis-intercept eval (fails below the v2.0.0 baseline)
         run: python eval/run_safety_eval.py --baseline eval/safety_baseline.json --out safety_eval.json
 
+      - name: Routing eval on the held-out split (fails below 0.65)
+        run: python eval/run_routing_eval.py --split test --min-accuracy 0.65
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

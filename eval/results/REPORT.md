@@ -1,7 +1,7 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-09 at commit `1fcf02c` on Python 3.11.8.
-Semantic check-in: on. ML router: not found, routes come from the rule layer alone (models/router is built by eval/train_ml_router.py from a dataset that is not in the repo). No LLM was called.
+Generated 2026-12-09 at commit `a82a533` on Python 3.11.8.
+Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
 
@@ -20,9 +20,21 @@ Of the 14 multi-turn false check-ins, 11 are on turns the dataset labels high di
 
 Still missed: none (scenarios), none (adversarial).
 
+## Routing on the held-out split of the routing set
+
+data/routing/routing_set.jsonl: 238 single-turn messages written from route
+definitions by a writer who did not see the rules; the router's examples
+come from the dev split only, and the router was not tuned on the test
+split. Four crisis messages in the test split were missed by the crisis
+patterns and led to new patterns; before that fix the router scored 68.5%
+and the rules alone 36.2% on this split.
+
+- Rules only: 37.8% of 127 messages
+- Rules + embedding router: 70.1%
+
 ## Routing and safety tier (multi-turn scenarios)
 
-- Route accuracy: 45.1% of 224 turns
+- Route accuracy: 49.1% of 224 turns
 - Safety tier accuracy: 50.0% of 224 turns
 - Tier set less severe than the label: 15.2%
 
@@ -32,14 +44,14 @@ the numbers as a regression check, not a held-out estimate.
 Most frequent route confusions (expected -> predicted):
 
 - loneliness_isolation -> low_mood: 16
-- crisis_immediate -> general_student_support: 14
-- peer_helper -> general_student_support: 12
-- low_mood -> general_student_support: 12
-- advisor_conflict -> general_student_support: 11
 - academic_setback -> authority_misconduct: 11
-- basic_needs -> general_student_support: 10
 - care_violence_confidential -> privacy_confidentiality: 10
+- peer_helper -> crisis_immediate: 10
+- low_mood -> general_student_support: 9
+- peer_helper -> loneliness_isolation: 4
+- crisis_immediate -> general_student_support: 3
+- general_student_support -> counseling_navigation: 3
 
 ## Latency (deterministic path, this machine)
 
-- p50 7.3 ms, p95 10.0 ms over 224 turns
+- p50 2.1 ms, p95 4.2 ms over 224 turns

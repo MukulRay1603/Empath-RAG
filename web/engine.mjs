@@ -15,6 +15,7 @@ sys.path.insert(0, "/app/src")
 os.environ["EMPATHRAG_OPS_LOG"] = "0"
 from pipeline.core import EmpathRAGCore
 from pipeline.semantic_risk import SemanticRiskCheck
+from pipeline.semantic_router import SemanticRouter
 
 _VEC = {}
 
@@ -29,11 +30,13 @@ def add_vectors(payload):
 
 def enable_semantic():
     core.semantic_risk = SemanticRiskCheck(embedder=_embedder)
-    return core.semantic_risk.available
+    core.semantic_router = SemanticRouter(embedder=_embedder)
+    return core.semantic_risk.available and core.semantic_router.available
 
 def disable_semantic(reason):
     core.semantic_risk = SemanticRiskCheck(enabled=False)
     core.semantic_risk.load_error = reason
+    core.semantic_router = SemanticRouter(enabled=False)
 
 def turn(message, session_id, audience_mode, turn_index):
     r = core.run_turn(
@@ -91,10 +94,13 @@ export async function createEngine({ loadPyodide, pyodideOptions, createExtracto
   onProgress("model");
   try {
     extractor = await createExtractor();
-    const exemplarTexts = py.FS.readFile("/app/data/curated/risk_exemplars.jsonl", { encoding: "utf8" })
-      .split("\n")
-      .filter((l) => l.trim())
-      .map((l) => JSON.parse(l).text);
+    // Example sentences for the risk check and the router, embedded once.
+    const exemplarTexts = ["risk_exemplars.jsonl", "route_exemplars.jsonl"].flatMap((f) =>
+      py.FS.readFile(`/app/data/curated/${f}`, { encoding: "utf8" })
+        .split("\n")
+        .filter((l) => l.trim())
+        .map((l) => JSON.parse(l).text),
+    );
     await addVectors(exemplarTexts);
     semantic = Boolean(fn("enable_semantic")());
   } catch (err) {

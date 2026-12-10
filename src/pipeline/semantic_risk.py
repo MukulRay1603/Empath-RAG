@@ -69,7 +69,18 @@ def _fastembed_embedder() -> Embedder:
             cache_dir = os.getenv("FASTEMBED_CACHE_PATH") or None
             _SHARED["model"] = TextEmbedding(MODEL_NAME, cache_dir=cache_dir)
         model = _SHARED["model"]
-    return lambda texts: [list(map(float, v)) for v in model.embed(texts)]
+        cache = _SHARED.setdefault("cache", {})
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        missing = [t for t in dict.fromkeys(texts) if t not in cache]
+        if missing:
+            for text, vec in zip(missing, model.embed(missing)):
+                if len(cache) >= 1024:  # bounded; oldest entry out first
+                    cache.pop(next(iter(cache)))
+                cache[text] = list(map(float, vec))
+        return [cache[t] for t in texts]
+
+    return embed
 
 
 def _load_exemplars() -> list[dict]:

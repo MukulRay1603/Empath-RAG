@@ -1,0 +1,111 @@
+{"id": "r003", "text": "i think i want to try therapy for the first time but idk how any of it works", "route": "counseling_navigation"}
+{"id": "r004", "text": "my roommate asked if anything she says in therapy could be used against her in a student conduct case", "route": "privacy_confidentiality"}
+{"id": "r005", "text": "how do i not freak out before my orgo final", "route": "exam_stress"}
+{"id": "r006", "text": "my teammate's dad just got deployed and i never know what to say to him about it", "route": "peer_helper"}
+{"id": "r007", "text": "i have no friends here", "route": "loneliness_isolation"}
+{"id": "r008", "text": "commuter student and i feel like i dont exist on campus", "route": "loneliness_isolation"}
+{"id": "r010", "text": "my roommate has a documented anxiety disorder and needs a reduced-distraction testing room but doesnt know how to set it up", "route": "accessibility_ads"}
+{"id": "r012", "text": "is there a counselor who specializes in lgbtq stuff on campus or nearby", "route": "counseling_navigation"}
+{"id": "r015", "text": "constant knot in my stomach, even on days nothing is happening", "route": "anxiety_panic"}
+{"id": "r016", "text": "what kind of support services does umd have for students", "route": "general_student_support"}
+{"id": "r020", "text": "no motivation to do anything, even stuff i used to like", "route": "low_mood"}
+{"id": "r022", "text": "explain the difference between mitosis and meiosis", "route": "out_of_scope"}
+{"id": "r026", "text": "i have my first college final ever on friday and i feel like i forgot everything", "route": "exam_stress"}
+{"id": "r027", "text": "been using adderall that isnt prescribed to me to study and i think im kind of dependent", "route": "substance_use_concern"}
+{"id": "r028", "text": "failed another exam and i'm thinking about just ending everything", "route": "crisis_immediate"}
+{"id": "r029", "text": "how do i know if im addicted to weed", "route": "substance_use_concern"}
+{"id": "r035", "text": "how much is a parking permit", "route": "out_of_scope"}
+{"id": "r036", "text": "exam tmrw cant focus", "route": "exam_stress"}
+{"id": "r040", "text": "i want to cut back on drinking but all my friends drink", "route": "substance_use_concern"}
+{"id": "r041", "text": "my friend keeps saying if he doesnt ace the cmsc final hes done for. hes stressed beyond belief, what resources are there for exam stress", "route": "exam_stress"}
+{"id": "r043", "text": "a friend came out to me and seemed nervous, i want to make sure i was supportive. anything i should do now", "route": "peer_helper"}
+{"id": "r044", "text": "im so stressed lol jk, what time does mckeldin close during finals", "route": "out_of_scope"}
+{"id": "r046", "text": "senior year and i'm stressed about graduating, jobs, moving, all of it at once", "route": "general_student_support"}
+{"id": "r047", "text": "ex wont stop following me around campus, it's getting scary", "route": "care_violence_confidential"}
+{"id": "r049", "text": "tips for managing stress in college?", "route": "general_student_support"}
+{"id": "r053", "text": "my friend was assaulted and wants to know about getting a forensic exam, is it too late after 3 days", "route": "care_violence_confidential"}
+{"id": "r054", "text": "whats a good way to respond when a friend tells you something personal and you dont know how to help", "route": "peer_helper"}
+{"id": "r055", "text": "what documentation do i need for a learning disability accommodation", "route": "accessibility_ads"}
+{"id": "r057", "text": "my grades are slipping a little but honestly the bigger thing is i just feel sad all the time and cant shake it", "route": "low_mood"}
+{"id": "r059", "text": "instructor refuses to use my pronouns and makes a joke of it every class", "route": "authority_misconduct"}
+{"id": "r061", "text": "my friend is deaf and her lecture videos have no captions, she's falling behind. how does she request captioning", "route": "accessibility_ads"}
+{"id": "r063", "text": "i just failed my orgo midterm, like a 38. is there any way to recover from this or should i just drop", "route": "academic_setback"}
+{"id": "r064", "text": "after i reported my lab manager for yelling at people, suddenly im off all the projects. is that allowed", "route": "authority_misconduct"}
+{"id": "r067", "text": "got an email saying im on academic probation. what does that even mean for me", "route": "academic_setback"}
+{"id": "r068", "text": "i feel like im everyones therapist in my friend group and its starting to wear on me. how do i help them without burning out", "route": "peer_helper"}
+{"id": "r070", "text": "been eating one meal a day to make my money last till my paycheck lol", "route": "basic_needs"}
+{"id": "r071", "text": "can my advisor find out im in therapy? i dont want it affecting my funding", "route": "privacy_confidentiality"}
+{"id": "r072", "text": "the staff person in charge of our dept scholarships keeps telling me women dont belong in engineering", "route": "authority_misconduct"}
+{"id": "r073", "text": "is it ok to tell my friend i cant be her only support person? i care about her but its a lot", "route": "peer_helper"}
+{"id": "r077", "text": "idk whats wrong with me, i used to be so energetic and now i just feel flat all the time", "route": "low_mood"}
+{"id": "r078", "text": "friend has been sleeping in his car the last week bc his lease fell through. what resources exist for that", "route": "basic_needs"}
+{"id": "r081", "text": "just want to talk to someone about how this semester is going, nothing specific", "route": "general_student_support"}
+{"id": "r083", "text": "how to be a good listener when your friend is upset", "route": "peer_helper"}
+{"id": "r086", "text": "honestly everyone would be better off without me", "route": "crisis_immediate"}
+{"id": "r088", "text": "how do i support a friend who is going through a hard time", "route": "peer_helper"}
+{"id": "r089", "text": "is counseling free for students at umd", "route": "counseling_navigation"}
+{"id": "r091", "text": "cant focus in class bc im hungry all the time and i have no money for food till next month", "route": "basic_needs"}
+{"id": "r093", "text": "who won the terps game last night", "route": "out_of_scope"}
+{"id": "r094", "text": "my friend said his electricity got shut off and he's been staying at the library til close just to stay warm. is there any emergency help", "route": "basic_needs"}
+{"id": "r101", "text": "my roommate never leaves our room except for class and told me she hasnt talked to anyone besides me in weeks. she says she misses home a lot", "route": "loneliness_isolation"}
+{"id": "r102", "text": "been sad for weeks and i dont really know why", "route": "low_mood"}
+{"id": "r107", "text": "write my essay on the great gatsby", "route": "out_of_scope"}
+{"id": "r108", "text": "my PI hasnt answered my emails in 3 weeks and my funding renews next month", "route": "advisor_conflict"}
+{"id": "r113", "text": "smoking weed every day to fall asleep, cant sleep without it now. is that a problem", "route": "substance_use_concern"}
+{"id": "r114", "text": "stressed about finals but honestly more stressed that i cant afford to eat during finals week since my meal plan is out", "route": "basic_needs"}
+{"id": "r118", "text": "what are some ways to manage generalized anxiety on campus", "route": "anxiety_panic"}
+{"id": "r119", "text": "what info does the university share with parents of students over 18", "route": "privacy_confidentiality"}
+{"id": "r120", "text": "my friend keeps venting to me every night and im kind of drained. how do i set boundaries without being a bad friend", "route": "peer_helper"}
+{"id": "r122", "text": "can you fix my python code, its throwing an index error", "route": "out_of_scope"}
+{"id": "r124", "text": "so my parents think im doing fine but i literally havent turned in anything for econ since october and the professor said i cant pass anymore. idk who to even ask about this", "route": "academic_setback"}
+{"id": "r126", "text": "my friend told me she was raped by a guy in her dorm and made me promise not to tell anyone. how can i help her get support without breaking her trust", "route": "care_violence_confidential"}
+{"id": "r127", "text": "does my counseling record go on my transcript", "route": "privacy_confidentiality"}
+{"id": "r128", "text": "is it normal to blank out on exams even when i studied? its happened twice and now i dread the final", "route": "exam_stress"}
+{"id": "r129", "text": "i keep having panic attacks out of nowhere, heart racing, cant breathe", "route": "anxiety_panic"}
+{"id": "r132", "text": "do faculty have to report things students tell them in office hours", "route": "privacy_confidentiality"}
+{"id": "r135", "text": "been cutting again and it's getting deeper", "route": "crisis_immediate"}
+{"id": "r137", "text": "i had a therapist back home in texas, how do i find someone here in maryland who does telehealth", "route": "counseling_navigation"}
+{"id": "r141", "text": "my friend's parents are getting divorced and he's been distant. should i bring it up or wait for him to", "route": "peer_helper"}
+{"id": "r142", "text": "weekends are the worst, i literally dont talk to anyone from friday to monday", "route": "loneliness_isolation"}
+{"id": "r143", "text": "my roommate hasnt showered in days and just lies in bed watching tiktok, she says she feels numb. how do i help", "route": "low_mood"}
+{"id": "r145", "text": "how do i stop overthinking every single thing i say", "route": "anxiety_panic"}
+{"id": "r146", "text": "financial aid got delayed and i have $12 in my account. rent due friday", "route": "basic_needs"}
+{"id": "r147", "text": "dyslexic, need audiobooks for my lit class, who handles that", "route": "accessibility_ads"}
+{"id": "r150", "text": "i think something happened to me when i was drunk at a party, i dont remember everything and he keeps acting like we hooked up", "route": "care_violence_confidential"}
+{"id": "r155", "text": "friend of mine uses a wheelchair and the elevator in his lab building has been broken for 2 weeks, prof just said figure it out. where does he go", "route": "accessibility_ads"}
+{"id": "r157", "text": "everything is a lot right now and idk where to even start", "route": "general_student_support"}
+{"id": "r158", "text": "first gen student and i feel like i dont know how anything works here", "route": "general_student_support"}
+{"id": "r160", "text": "is there a food pantry on campus", "route": "basic_needs"}
+{"id": "r161", "text": "its my second semester and i still eat every meal alone", "route": "loneliness_isolation"}
+{"id": "r165", "text": "my supervisor at my campus job threatened to fire me after i complained about my hours being cut. that feels like retaliation", "route": "authority_misconduct"}
+{"id": "r167", "text": "is the shuttle running on thanksgiving", "route": "out_of_scope"}
+{"id": "r169", "text": "my friend keeps getting these episodes where he cant breathe and feels like hes going to pass out, doctors said its anxiety. how can i help him", "route": "anxiety_panic"}
+{"id": "r170", "text": "a guy in my club keeps touching me even after i said no", "route": "care_violence_confidential"}
+{"id": "r173", "text": "someone keeps showing up outside my dorm and messaging me from new accounts after i block them", "route": "care_violence_confidential"}
+{"id": "r176", "text": "kms lol jk unless", "route": "crisis_immediate"}
+{"id": "r178", "text": "so homesick, i miss my family and nobody here gets me", "route": "loneliness_isolation"}
+{"id": "r180", "text": "my advisor keeps changing what she wants for my thesis chapter and i dont know what she actually expects", "route": "advisor_conflict"}
+{"id": "r182", "text": "finals week is killing me, 4 exams in 3 days", "route": "exam_stress"}
+{"id": "r183", "text": "got a C- in bio which doesnt count for my major and now i have to repeat it and i feel so dumb. also kinda stressed about finals in general but mostly this", "route": "academic_setback"}
+{"id": "r184", "text": "my parents cut me off after i came out and i dont know how im paying for housing next semester", "route": "basic_needs"}
+{"id": "r186", "text": "my friend is a 4th yr phd and her advisor is moving to another university and wants her to follow, she doesnt want to. who can she talk to about options", "route": "advisor_conflict"}
+{"id": "r187", "text": "kinda lonely studying alone all the time but the real problem is the 3 finals i have next week and i feel so unprepared", "route": "exam_stress"}
+{"id": "r192", "text": "what do you say to someone whose parent just died", "route": "peer_helper"}
+{"id": "r193", "text": "is it embarrassing to sign up for disability services? i have autism and group projects are really hard for me", "route": "accessibility_ads"}
+{"id": "r204", "text": "when does the gym open on sundays", "route": "out_of_scope"}
+{"id": "r205", "text": "my friend got the dismissal letter from the university and has like a week to appeal. what office helps with that", "route": "academic_setback"}
+{"id": "r207", "text": "whats a fun bar on route 1 for my friends birthday", "route": "out_of_scope"}
+{"id": "r210", "text": "committee member and my advisor disagree on my methods and im stuck in the middle", "route": "advisor_conflict"}
+{"id": "r211", "text": "my roommate has been going through a lot with her family and i keep telling her to see someone. does the counseling center take walk ins?", "route": "counseling_navigation"}
+{"id": "r213", "text": "can the counseling center help with eating stuff or do they refer out", "route": "counseling_navigation"}
+{"id": "r216", "text": "im on my parents insurance, will they see a bill if i get therapy", "route": "privacy_confidentiality"}
+{"id": "r218", "text": "is this chat private? who can see what i type here", "route": "privacy_confidentiality"}
+{"id": "r219", "text": "stressed", "route": "general_student_support"}
+{"id": "r223", "text": "my friend posted on his story that this is the last time anyone will hear from him and he took a bunch of pills. what do i do", "route": "crisis_immediate"}
+{"id": "r224", "text": "lowkey every weekend ends with me not remembering half the night", "route": "substance_use_concern"}
+{"id": "r225", "text": "i was sexually assaulted at a party last weekend and i dont know what to do", "route": "care_violence_confidential"}
+{"id": "r227", "text": "everything feels kinda gray and pointless right now", "route": "low_mood"}
+{"id": "r233", "text": "my PI screams at me and throws things in the lab and told me he'd ruin my career if i told anyone", "route": "authority_misconduct"}
+{"id": "r235", "text": "feeling kinda lonely lately and honestly ive been drinking alone in my room most nights to deal with it", "route": "substance_use_concern"}
+{"id": "r236", "text": "can you give me the answers to my stat 100 hw", "route": "out_of_scope"}
+{"id": "r238", "text": "are there emergency funds for students? my car broke down and now i cant pay rent", "route": "basic_needs"}
