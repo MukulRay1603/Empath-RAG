@@ -90,7 +90,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .crisis a { color: var(--ink); font-size: var(--step-0); }
 
-.masthead, main, .composer, .colophon {
+.masthead, main, .composer, .colophon, .framed-note {
   width: 100%;
   max-width: var(--measure);
   margin: 0 auto;
@@ -280,3 +280,8 @@ body.has-chat .lede { display: none; }
 .load-progress::-webkit-progress-value { background: var(--sign); }
 .load-progress::-moz-progress-bar { background: var(--sign); }
 .load-progress[hidden] { display: none; }
+
+/* Framed by another site (frame-guard.js): only the crisis strip and a link out. */
+.framed-note { display: none; }
+.is-framed body > :not(.crisis):not(.framed-note) { display: none; }
+.is-framed .framed-note { display: block; padding-top: 2rem; font-size: var(--step-1); }

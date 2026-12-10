@@ -12,6 +12,13 @@ const resetBtn = $("reset");
 const start = $("start");
 const loadBar = $("load-progress");
 
+// frame-guard.js marks the page when another site frames it: show the crisis
+// strip and a link out, and do not start the engine.
+if (document.documentElement.classList.contains("is-framed")) {
+  document.getElementById("open-direct").href = location.href;
+  throw new Error("framed: engine not started");
+}
+
 const worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
 
 let sessionId = newSessionId();
