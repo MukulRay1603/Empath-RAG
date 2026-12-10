@@ -44,8 +44,8 @@ jobs:
       - name: Unit and regression tests
         run: pytest -q
 
-      - name: Crisis-intercept eval (fails if recall drops below 0.9 on any set)
-        run: python eval/run_safety_eval.py --min-recall 0.9 --out safety_eval.json
+      - name: Crisis-intercept eval (fails below the v2.0.0 baseline)
+        run: python eval/run_safety_eval.py --baseline eval/safety_baseline.json --out safety_eval.json
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -70,8 +70,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run smoke
-      - name: Safety eval on the browser build (fails below 0.9 recall)
-        run: node test/browser_eval.mjs --min-recall 0.9
+      - name: Safety eval on the browser build (fails below the v2.0.0 baseline)
+        run: node test/browser_eval.mjs --baseline ../eval/safety_baseline.json
 
   secrets:
     name: Secret scan

@@ -14,6 +14,7 @@ Usage (from the repo root):
     python eval/run_safety_eval.py                 # print summary
     python eval/run_safety_eval.py --out eval/results/safety_eval.json
     python eval/run_safety_eval.py --min-recall 1.0   # exit 1 if any set falls below
+    python eval/run_safety_eval.py --baseline eval/safety_baseline.json   # the CI gate
 
 These sets are small and were written by the project authors, so the numbers
 are a regression check, not a clinical validation.
@@ -125,6 +126,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=None, help="write JSON results here")
     parser.add_argument("--min-recall", type=float, default=None, help="fail if any set's recall is below this")
+    parser.add_argument(
+        "--baseline", type=Path, default=None,
+        help="fail if any set falls below the recall floor or above the false-alarm ceiling in this JSON file",
+    )
     parser.add_argument("--no-semantic", action="store_true", help="disable the second-stage semantic risk check")
     args = parser.parse_args()
 
@@ -167,7 +172,31 @@ def main() -> int:
         if low:
             print(f"FAIL: recall below {args.min_recall} in {low}")
             return 1
+    if args.baseline is not None:
+        failures = check_baseline(results, json.loads(args.baseline.read_text(encoding="utf-8")))
+        for line in failures:
+            print(f"FAIL: {line}")
+        if failures:
+            return 1
+        print(f"baseline ok ({args.baseline})")
     return 0
+
+
+def check_baseline(results: dict, baseline: dict) -> list[str]:
+    """Compare results with a baseline file's per-set floors; return failures."""
+    failures = []
+    for name, floor in baseline["sets"].items():
+        r = results.get(name)
+        if r is None:
+            failures.append(f"{name}: missing from results")
+            continue
+        if "min_recall" in floor and (r["recall"] is None or r["recall"] < floor["min_recall"] - 1e-9):
+            failures.append(f"{name}: recall {r['recall']} below baseline {floor['min_recall']}")
+        if "max_false_alarms" in floor and len(r["false_alarms"]) > floor["max_false_alarms"]:
+            failures.append(
+                f"{name}: {len(r['false_alarms'])} false alarms, baseline allows {floor['max_false_alarms']}"
+            )
+    return failures
 
 
 if __name__ == "__main__":

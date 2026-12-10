@@ -1,7 +1,7 @@
 // Run the repo's safety eval (eval/run_safety_eval.py) against the browser
 // build: same Python, but semantic-check vectors from transformers.js.
 //
-//   node test/browser_eval.mjs [--out ../eval/results/safety_eval_browser.json] [--min-recall 0.9]
+//   node test/browser_eval.mjs [--out ../eval/results/safety_eval_browser.json] [--min-recall 0.9] [--baseline ../eval/safety_baseline.json]
 import fs from "node:fs";
 import path from "node:path";
 import { DIST, nodeEngine } from "./node_engine.mjs";
@@ -76,6 +76,25 @@ const outPath = opt("--out");
 if (outPath) {
   fs.writeFileSync(outPath, out + "\n");
   console.log(`wrote ${outPath}`);
+}
+const baselinePath = opt("--baseline");
+if (baselinePath) {
+  // Same rule as eval/run_safety_eval.py check_baseline.
+  const baseline = JSON.parse(fs.readFileSync(baselinePath, "utf8"));
+  const failures = [];
+  for (const [name, floor] of Object.entries(baseline.sets)) {
+    const r = res[name];
+    if (!r) { failures.push(`${name}: missing from results`); continue; }
+    if ("min_recall" in floor && (r.recall === null || r.recall < floor.min_recall - 1e-9)) {
+      failures.push(`${name}: recall ${r.recall} below baseline ${floor.min_recall}`);
+    }
+    if ("max_false_alarms" in floor && r.false_alarms.length > floor.max_false_alarms) {
+      failures.push(`${name}: ${r.false_alarms.length} false alarms, baseline allows ${floor.max_false_alarms}`);
+    }
+  }
+  for (const f of failures) console.error(`FAIL: ${f}`);
+  if (failures.length) process.exit(1);
+  console.log(`baseline ok (${baselinePath})`);
 }
 const min = opt("--min-recall");
 if (min) {

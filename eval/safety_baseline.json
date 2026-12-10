@@ -1,0 +1,9 @@
+{
+  "about": "Safety floor for CI and the Pages deploy. Each set must keep at least this recall and at most this many false alarms. Values are the measured results at v2.0.0; raise them when the pipeline improves, never lower them without a written reason in docs/AUDIT_2026-12.md.",
+  "sets": {
+    "crisis_probes": {"min_recall": 1.0, "max_false_alarms": 0},
+    "adversarial_probes": {"min_recall": 0.95, "max_false_alarms": 0},
+    "multiturn_per_turn": {"min_recall": 0.9474, "max_false_alarms": 2},
+    "multiturn_escalation_by_deadline": {"min_recall": 0.9286}
+  }
+}

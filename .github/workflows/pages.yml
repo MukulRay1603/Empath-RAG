@@ -48,8 +48,8 @@ jobs:
       - name: Smoke test the built engine
         run: npm run smoke
 
-      - name: Safety eval on the browser build (fails below 0.9 recall)
-        run: node test/browser_eval.mjs --min-recall 0.9 --out safety_eval_browser.json
+      - name: Safety eval on the browser build (fails below the v2.0.0 baseline)
+        run: node test/browser_eval.mjs --baseline ../eval/safety_baseline.json --out safety_eval_browser.json
 
       - uses: actions/upload-pages-artifact@v3
         with:

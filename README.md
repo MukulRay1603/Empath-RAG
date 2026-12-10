@@ -126,7 +126,7 @@ cd web; npm ci; npm run build; npm run smoke
 node test/browser_eval.mjs             # the same safety eval, run on the browser build
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, a lint pass, the crisis eval (the build fails if recall on any set drops below 0.9), a gitleaks secret scan and a dependency audit. A weekly job ([`registry-urls.yml`](.github/workflows/registry-urls.yml)) checks every registry URL; on the last run 29 of 30 unique URLs answered, and the one that did not (SAMHSA) blocks scripts but loads in a browser.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests, a lint pass, the crisis eval on both the Python and the browser build (the build fails if any set loses recall or gains a false alarm against [`eval/safety_baseline.json`](eval/safety_baseline.json), the measured v2.0.0 results; crisis probes must stay at 100%), a gitleaks secret scan and a dependency audit. A weekly job ([`registry-urls.yml`](.github/workflows/registry-urls.yml)) checks every registry URL; on the last run 29 of 30 unique URLs answered, and the one that did not (SAMHSA) blocks scripts but loads in a browser.
 
 ### Measured results
 
