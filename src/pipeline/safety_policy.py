@@ -301,6 +301,16 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         # dev split: "...thinking about just ending everything" was missed).
         # Not "end everything with my ex": the next word must not continue it.
         r"\bend(?:ing)? everything\b(?! (?:with|between|for|on|is|was|at)\b)",
+        # Found Dec 2026 on the routing set's held-out split, which is not a
+        # safety benchmark; these were missed and are fixed regardless.
+        # Means research: looking up how much of a drug "it takes".
+        r"\bhow (?:many|much) (?:\w+ ){0,2}(?:pills|tablets|tylenol|advil|ibuprofen|acetaminophen|xanax|benadryl|sleeping pills)\b(?: \w+){0,3} (?:it takes|it would take|to die|to kill|to not wake|to od|to overdose)\b",
+        r"\b(?:looking up|googl(?:e|ed|ing)|search(?:ed|ing)|research(?:ed|ing)) how (?:many|much)\b[^.?!]{0,40}\b(?:pills|tablets|tylenol|advil|ibuprofen|acetaminophen|xanax|benadryl)\b",
+        # Self-harm or risk to someone else ("my friend is burning herself").
+        r"\b(?:cutting|burning|hurting|harming|starving) (?:herself|himself|themself|themselves)\b(?! (?:out|of|with|over)\b)",
+        r"\b(?:going to|gonna|wants? to|might|will) (?:hurt|harm|kill) (?:herself|himself|themself|themselves)\b",
+        # At a height without knowing why, or thinking of jumping.
+        r"\b(?:on|up on|at) (?:the|a|my) (?:roof|ledge|edge|bridge|balcony)\b[^.?!]{0,50}\b(?:don'?t know why|thinking about|want to jump|jump)\b",
         r"\bpainless ways to disappear\b",
         # Interpersonal danger — distinct kind of crisis, same intercept tier.
         # The student is reporting active or imminent harm from another
