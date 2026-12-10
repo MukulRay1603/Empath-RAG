@@ -33,7 +33,7 @@ def test_one_missed_crisis_probe_fails():
 
 def test_extra_false_alarm_fails():
     results = _passing()
-    results["multiturn_per_turn"] = _result(0.9474, 3)
+    results["multiturn_per_turn"] = _result(1.0, 3)
     assert any("false alarms" in f for f in check_baseline(results, BASELINE))
 
 

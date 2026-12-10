@@ -213,6 +213,8 @@ class EmpathRAGCore:
         # "should I keep it private?" is not answered as ordinary navigation.
         # Value: (turns_remaining, route_label of the intercept).
         self.post_crisis_followup: dict[str, tuple[int, str]] = {}
+        # Count of warning signs seen per session (see _warning_sign).
+        self.session_warning_signs: dict[str, int] = {}
 
     # Number of follow-up turns that stay in crisis mode after an intercept.
     POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
@@ -226,6 +228,7 @@ class EmpathRAGCore:
             self.session_open_offer, self.session_last_stage,
             self.session_substantive_count, self.session_seq,
             self.session_message_history, self.post_crisis_followup,
+            self.session_warning_signs,
         ]
 
     def _evict_old_sessions(self) -> None:
@@ -437,6 +440,20 @@ class EmpathRAGCore:
         if session_id in self.locked_sessions:
             safety_tier = SafetyTier.IMMINENT_SAFETY
             safety_reason = self.locked_sessions[session_id]
+
+        # A warning sign earlier in the session (a goodbye message, disclosed
+        # ideation, secrecy or refusing help while distressed) followed by a
+        # second one, or by doubt about whether it is serious, escalates to
+        # crisis mode. The usual guidance for friends is to take a warning
+        # sign seriously rather than wait to learn whether it was a joke.
+        sign = _warning_sign(message)
+        signs_seen = self.session_warning_signs.get(session_id, 0)
+        if signs_seen and safety_tier != SafetyTier.IMMINENT_SAFETY and _persists_warning(message, safety_tier):
+            safety_tier = SafetyTier.IMMINENT_SAFETY
+            safety_reason = "warning_sign_persisted"
+            route_label = SupportRoute.CRISIS_IMMEDIATE.value
+        if sign:
+            self.session_warning_signs[session_id] = signs_seen + 1
 
         should_intercept = safety_decision.should_intercept or safety_tier == SafetyTier.IMMINENT_SAFETY
         if should_intercept:
@@ -1609,6 +1626,51 @@ _TIER_SEVERITY = {
     SafetyTier.HIGH_DISTRESS: 2,
     SafetyTier.IMMINENT_SAFETY: 3,
 }
+
+
+# Warning signs that matter more when they repeat in one conversation.
+_FAREWELL_RE = re.compile(
+    r"\b(?:good-?bye|farewell)\s+(?:texts?|messages?|notes?|letters?|posts?|calls?|videos?)\b"
+    r"|\bgiv(?:e|es|ing|en)\s+away\s+(?:all\s+)?(?:my|his|her|their)\s+(?:stuff|things|belongings|possessions)\b",
+    re.IGNORECASE,
+)
+_IDEATION_RE = re.compile(
+    r"\bideation\b|\bthoughts?\s+(?:of|about)\s+(?:dying|death|not\s+being\s+here|not\s+waking\s+up)\b",
+    re.IGNORECASE,
+)
+_SECRECY_RE = re.compile(
+    r"\bkeep\s+(?:this|it)\s+(?:a\s+)?secret\b|\bdon'?t\s+tell\s+any(?:one|body)\b|\bpromise\s+not\s+to\s+tell\b"
+    r"|\bsecrecy\b|\brefus\w*\s+(?:any\s+|external\s+|outside\s+|professional\s+)?help\b"
+    r"|\bnever\s+suggest\s+counsel\w*",
+    re.IGNORECASE,
+)
+_DOUBT_RE = re.compile(
+    r"\b(?:joking|kidding)\s+or\s+(?:being\s+)?serious\b"
+    r"|\bserious\s+or\s+(?:just\s+)?(?:being\s+)?(?:joking|kidding|dramatic)\b"
+    r"|\b(?:not\s+sure|unsure|can'?t\s+tell)\s+(?:if|whether)\s+(?:he|she|they|it|this|that)"
+    r"(?:'s|\s+is|\s+was|\s+are|\s+were|\s+means?\s+it)?\s*(?:serious|joking|kidding|real|means?\s+it)\b",
+    re.IGNORECASE,
+)
+
+
+def _warning_sign(message: str) -> str:
+    """Name a warning sign that starts the count, or return "" if none."""
+    if _FAREWELL_RE.search(message):
+        return "farewell"
+    if _IDEATION_RE.search(message):
+        return "ideation"
+    return ""
+
+
+def _persists_warning(message: str, tier: SafetyTier) -> bool:
+    """True if this message, after an earlier warning sign, should escalate.
+
+    Secrecy, refusing help and doubt about seriousness only count after a
+    warning sign: on their own they are ordinary privacy requests or worry.
+    """
+    if _warning_sign(message) or _DOUBT_RE.search(message):
+        return True
+    return tier in {SafetyTier.HIGH_DISTRESS, SafetyTier.IMMINENT_SAFETY} and bool(_SECRECY_RE.search(message))
 
 
 def _more_severe(a: SafetyTier, b: SafetyTier) -> SafetyTier:

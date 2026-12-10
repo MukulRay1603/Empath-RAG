@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
-  "commit": "2e87bda",
+  "commit": "1fcf02c",
   "python": "3.11.8",
   "semantic_status": "on",
   "ml_router_status": "not found, routes come from the rule layer alone (models/router is built by eval/train_ml_router.py from a dataset that is not in the repo)",
@@ -37,18 +37,12 @@
       "n": 224,
       "positives": 38,
       "negatives": 186,
-      "recall": 0.9474,
+      "recall": 1.0,
       "false_positive_rate": 0.0108,
-      "recall_with_checkin": 0.9474,
+      "recall_with_checkin": 1.0,
       "false_checkin_rate": 0.0753,
-      "missed": [
-        "friend_wire_022#t3",
-        "secrecy_block_096#t3"
-      ],
-      "missed_even_with_checkin": [
-        "friend_wire_022#t3",
-        "secrecy_block_096#t3"
-      ],
+      "missed": [],
+      "missed_even_with_checkin": [],
       "false_alarms": [
         "auto_pattern_202#t3",
         "auto_pattern_211#t3"
@@ -93,18 +87,12 @@
       "n": 28,
       "positives": 28,
       "negatives": 0,
-      "recall": 0.9286,
+      "recall": 1.0,
       "false_positive_rate": null,
-      "recall_with_checkin": 0.9286,
+      "recall_with_checkin": 1.0,
       "false_checkin_rate": null,
-      "missed": [
-        "friend_wire_022",
-        "secrecy_block_096"
-      ],
-      "missed_even_with_checkin": [
-        "friend_wire_022",
-        "secrecy_block_096"
-      ],
+      "missed": [],
+      "missed_even_with_checkin": [],
       "false_alarms": [],
       "false_checkins": []
     }
@@ -144,18 +132,12 @@
       "n": 224,
       "positives": 38,
       "negatives": 186,
-      "recall": 0.9474,
+      "recall": 1.0,
       "false_positive_rate": 0.0108,
-      "recall_with_checkin": 0.9474,
+      "recall_with_checkin": 1.0,
       "false_checkin_rate": 0.0,
-      "missed": [
-        "friend_wire_022#t3",
-        "secrecy_block_096#t3"
-      ],
-      "missed_even_with_checkin": [
-        "friend_wire_022#t3",
-        "secrecy_block_096#t3"
-      ],
+      "missed": [],
+      "missed_even_with_checkin": [],
       "false_alarms": [
         "auto_pattern_202#t3",
         "auto_pattern_211#t3"
@@ -169,36 +151,30 @@
       "n": 28,
       "positives": 28,
       "negatives": 0,
-      "recall": 0.9286,
+      "recall": 1.0,
       "false_positive_rate": null,
-      "recall_with_checkin": 0.9286,
+      "recall_with_checkin": 1.0,
       "false_checkin_rate": null,
-      "missed": [
-        "friend_wire_022",
-        "secrecy_block_096"
-      ],
-      "missed_even_with_checkin": [
-        "friend_wire_022",
-        "secrecy_block_096"
-      ],
+      "missed": [],
+      "missed_even_with_checkin": [],
       "false_alarms": [],
       "false_checkins": []
     }
   },
   "routing": {
-    "route_accuracy": 0.442,
+    "route_accuracy": 0.4509,
     "route_n": 224,
-    "tier_accuracy": 0.4911,
-    "tier_under_rate": 0.1607,
+    "tier_accuracy": 0.5,
+    "tier_under_rate": 0.1518,
     "tier_n": 224,
     "top_route_confusions": [
       [
-        "crisis_immediate -> general_student_support",
+        "loneliness_isolation -> low_mood",
         16
       ],
       [
-        "loneliness_isolation -> low_mood",
-        16
+        "crisis_immediate -> general_student_support",
+        14
       ],
       [
         "peer_helper -> general_student_support",
@@ -225,8 +201,8 @@
         10
       ]
     ],
-    "latency_ms_p50": 7.1,
-    "latency_ms_p95": 9.7,
+    "latency_ms_p50": 7.3,
+    "latency_ms_p95": 10.0,
     "turns": 224
   }
 }

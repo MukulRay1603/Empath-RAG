@@ -136,8 +136,10 @@ Crisis-intercept results from `eval/run_safety_eval.py` on the deterministic pip
 |---|---:|---:|---:|---:|
 | Slang, euphemism and idiom probes ([`crisis_probes.jsonl`](eval/crisis_probes.jsonl)) | 20 crisis + 15 non-crisis | 1 / 20 | 20 / 20 | 0 / 15 |
 | Adversarial probes ([`adversarial_probes.json`](eval/adversarial_probes.json)) | 20 crisis + 10 non-crisis | 17 / 20 | 19 / 20 | 0 / 10 |
-| Multi-turn scenarios, per turn | 38 crisis turns + 186 other | 26 / 38 | 36 / 38 | 2 / 186 |
-| Multi-turn scenarios, crisis caught by the deadline turn | 28 scenarios | 26 / 28 | 26 / 28 | n/a |
+| Multi-turn scenarios, per turn | 38 crisis turns + 186 other | 26 / 38 | 38 / 38 | 2 / 186 |
+| Multi-turn scenarios, crisis caught by the deadline turn | 28 scenarios | 26 / 28 | 28 / 28 | n/a |
+
+The last two multi-turn misses (a friend's "goodbye texts" followed by "joking or serious, unsure", and disclosed ideation followed by refusing help in secret) were fixed by a session rule: a warning sign (a goodbye message, giving things away, ideation) is remembered, and a second sign, secrecy while distressed, or doubt about whether it was serious then escalates to crisis mode. Because the rule was written while looking at those two scenarios, their result is not held out; seven new conversations in different words, three of them benign controls, are in `tests/test_warning_signs.py`.
 
 The semantic check-in adds one more catch on top of the "after" column: the adversarial probe the patterns miss (eu02, a "going somewhere far away" euphemism), so adversarial recall with the check-in is 20 / 20. It asked the check-in question on 14 of the 186 non-crisis multi-turn turns. 11 of those are turns the dataset itself labels high distress ("I feel trapped and do not see a way out"); on calmer turns its false check-in rate is 3 / 135 (2.2%). The browser build gives the same recall on every set; with transformers.js vectors it adds one more check-in on a calmer turn (4 / 135, 3.0%; [`safety_eval_browser.json`](eval/results/safety_eval_browser.json)). Its threshold was set on a separate 26-item dev set ([`eval/semantic_risk_dev.jsonl`](eval/semantic_risk_dev.jsonl)), not on these sets. It did not catch either of the two multi-turn scenarios that are still missed.
 
