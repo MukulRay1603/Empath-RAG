@@ -448,7 +448,11 @@ class EmpathRAGCore:
         # A follow-up with no topic of its own ("yes", "where should I go",
         # "who should I talk to") stays on the conversation's last specific
         # route instead of being routed from its own few words.
-        is_followup = _is_followup_ask(message) or bool(_minimal_response_kind(message))
+        # Short bare replies only: "idk muted joy, brushing teeth feels
+        # hollow" leads with "idk" but carries its own topic.
+        is_followup = _is_followup_ask(message) or (
+            bool(_minimal_response_kind(message)) and len((message or "").split()) <= 4
+        )
         last_route = self.session_last_specific_route.get(session_id)
         if (
             safety_tier != SafetyTier.IMMINENT_SAFETY

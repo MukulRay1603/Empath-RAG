@@ -78,3 +78,12 @@ def test_followup_matcher_positive(text):
 ])
 def test_followup_matcher_negative(text):
     assert not _is_followup_ask(text)
+
+
+def test_leading_idk_with_content_is_routed_on_its_own(core):
+    # Leads with "idk" but names its own topic: no carry-over.
+    results = _run(core, "followup_idk", [
+        "I need exam accommodations for my ADHD.",
+        "idk my friend trauma dumps on me every night and I feel guilty setting a boundary",
+    ])
+    assert results[1].route_label != "accessibility_ads"
