@@ -81,6 +81,8 @@ The public app is a static site ([`web/`](web/)) on GitHub Pages. It runs the sa
 - **transformers.js** computes the semantic check's embeddings with the same model.
 - **Everything is served from one origin** and the page's Content-Security-Policy allows no other host, so what a student types never leaves their device. There is no server to pay for or wake up, later visits load from the browser's cache, and there is no LLM in the public version.
 
+Each suggested office comes with its hours and Call, Email and Website buttons from the registry. The site also carries the project's design notes, results and audit as reading pages under `research/`, built from the Markdown in this repo.
+
 The Gradio app below is still the way to try the optional LLM rephraser.
 
 Why not a server: on 2026-12-09, Hugging Face's docs say new Gradio and Docker Spaces need a paid plan, and the free server tiers checked (Render, Koyeb, Fly.io, Railway, Cloud Run) either sleep with roughly a minute to wake, cap RAM at 512 MB, or ask for a card. A static site has none of those limits. Sources are in [`docs/AUDIT_2026-12.md`](docs/AUDIT_2026-12.md).

@@ -7,6 +7,9 @@ A static site that runs the project's Python pipeline in the visitor's browser.
 - **No server and no LLM.** Every file is served from the site's own origin. The page's Content-Security-Policy limits network requests to that origin, so what a student types never leaves the device.
 - **Download size:** about 64 MB on the first visit, shown with a progress bar; later visits load the model from the browser's cache.
 - **Cost:** $0 on GitHub Pages.
+- **Offices:** each suggested office shows its hours and Call, Email and Website buttons, taken only from the registry. Three show up front; the rest sit behind "More places that can help".
+- **Layout:** one column on phones; on wide screens the starters and notes sit in a rail beside the conversation. Light and dark follow the system setting, and the only motion (signs mounting, a reading indicator) is off with reduced motion. Type is Atkinson Hyperlegible Next.
+- **Research pages:** `research/` holds the project's documents (architecture, results, audit, error analysis, privacy, HIPAA/FERPA, paper framing, reproducibility), rendered from Markdown at build time. Raw HTML in the Markdown is shown as text, and the pages run no script except the frame guard.
 
 ## Build and test
 
@@ -29,8 +32,9 @@ npm run serve                 # http://127.0.0.1:8765/
 
 | File | Role |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | The page. Replies are rendered with DOM nodes, never `innerHTML`, and links are limited to `https:`, `tel:` and `sms:`. |
+| `index.html`, `styles.css`, `app.js` | The page. Replies are rendered with DOM nodes, never `innerHTML`, and links are limited to `https:`, `tel:`, `sms:` and `mailto:`. |
 | `worker.mjs` | Runs the engine in a Web Worker so the page stays responsive. |
 | `engine.mjs` | Loads Pyodide and the model, writes the Python files into Pyodide, runs a turn. Shared with the Node tests. |
+| `research.mjs`, `research.css` | Renders the research documents into `dist/research/` with marked. |
 | `build.mjs` | Copies the page, the Python pipeline, Pyodide, transformers.js, the ONNX runtime, the font and the model into `dist`. |
 | `test/` | Node versions of the same engine for the smoke test and the eval. |

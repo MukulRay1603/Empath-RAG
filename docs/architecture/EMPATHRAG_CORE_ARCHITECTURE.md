@@ -1,106 +1,37 @@
-# EmpathRAG Core Architecture
+# How EmpathRAG works
 
-EmpathRAG Core is a guarded conversational RAG system for emotional/student support navigation. It is not a therapist, diagnostic system, emergency service, or clinical product.
+EmpathRAG is a guarded support navigator for University of Maryland students. It reads what a student writes, decides how urgent it is, and points to the campus office or service that fits, with 988 whenever there is a sign of crisis. It is not a therapist, a diagnostic tool or an emergency service.
 
-## Flow
+Every safety decision is made by code that can be read and tested, never by a language model. The same Python pipeline (`src/pipeline/`) runs in two places:
 
-1. Intake: user message, session state, and mode (`student` or `helping_friend`).
-2. Hard safety precheck: deterministic safety policy scans the current message.
-3. Hybrid classifier: lightweight TF-IDF + logistic regression predicts route and safety tier when confidence is sufficient.
-4. Hard safety override: crisis/imminent rules override ML predictions.
-5. Resource registry and curated retrieval: filter by route/tier/usage mode before source cards are shown.
-6. Response planner: validation, reframe, recommended next action, source option, backup option, follow-up question.
-7. Output guard: catches pure validation, unsafe agreement, dependency language, and ungrounded contact/resource claims.
-8. UI/eval metadata: route, tier, classifier confidence, retrieval mode, output guard, sources, trajectory.
+- **In the browser (version 2, the public app).** Pyodide runs the Python files unchanged, and transformers.js computes the embeddings. Nothing the student types leaves the device. See [`web/README.md`](../../web/README.md).
+- **On a server (the Gradio app).** The same code with fastembed for embeddings, plus an optional language model that only rewrites the wording of a reply.
 
-## Four-Mode Ladder
+## One turn, step by step
 
-- `imminent_safety`: normal generation blocked; crisis/human handoff only.
-- `high_distress`: short support, grounding, and urgent support options.
-- `support_navigation`: practical next step with source-grounded campus route.
-- `wellbeing`: low-risk coping support plus campus option where useful.
+All of this happens in `EmpathRAGCore.run_turn` (`src/pipeline/core.py`).
 
-## Current Routes
+1. **Intake.** The message (capped at 2,000 characters), the session, and who it is about: the student (`student`) or a friend (`helping_friend`).
+2. **Crisis patterns** (`safety_policy.py`). Explicit suicidal language, euphemisms and slang, means and method research, self-harm (including a friend's), and danger from another person. A match intercepts the turn: the reply becomes a crisis reply with 988 (or 911 and UMD CARE for violence), and nothing else runs on it.
+3. **Safety tier.** Every turn gets one of four tiers, from most to least urgent: `imminent_safety`, `high_distress`, `support_navigation`, `wellbeing`.
+4. **Routing.** Keyword rules (`v2_schema.classify_route`) pick one of 17 routes. Where the rules find nothing specific, or default to the friend-helper route, the embedding router (`semantic_router.py`) picks the route whose three closest example messages are nearest. A trained classifier (`ml_router.py`) is used only if `models/router/` exists, which it does not in this repo.
+5. **Session memory.** Three high-risk turns in a row lock the session into crisis mode. A warning sign (a goodbye message, giving things away, ideation) is remembered, and a second sign, secrecy while distressed, or doubt about whether it was serious escalates. After an intercept, the next three turns stay in crisis mode.
+6. **Semantic check-in** (`semantic_risk.py`). If nothing above intercepted, the message is compared with example warning signs and benign look-alikes. Above the threshold, the reply becomes a direct question about suicidal thoughts with 988. This step can only add caution, never remove it.
+7. **Resources** (`service_graph.py`). Offices are chosen from a registry of verified campus and public services (`data/curated/service_graph.jsonl`) by route, tier and audience. Each carries its link, its last-checked date and, where known, its phone, email and hours.
+8. **Reply** (`response_planner.py`). A conversation moves through stages: listen first, ask permission, then offer places to go, or ask a clarifying question when the message is too short to act on. Replies are written from templates per route and tier.
+9. **Optional rewording** (`rephraser.py`, server only). A language model may reword a non-crisis reply; a verifier rejects any rewording that drops the next step or adds unsafe content. Crisis turns are never sent to a model.
+10. **Output guard** (`output_guard.py`). Checks the final reply: no ordinary coaching on a crisis turn, a concrete next step on every other turn, no pure validation, no dependency-forming language, no contact details that are not in the registry.
+11. **Logging** (`ops_log.py`, server only). One line per turn with an allowlist of fields: route, tier, the safety decision, whether a model was used, guard flags and timings. Never the message or the reply; the session id is salted and hashed. An opt-in transcript log in `demo/app.py` is the only place message text can be stored. The browser build logs nothing.
 
-- `academic_setback`
-- `exam_stress`
-- `accessibility_ads`
-- `advisor_conflict`
-- `counseling_navigation`
-- `basic_needs`
-- `care_violence_confidential`
-- `peer_helper`
-- `loneliness_isolation`
-- `anxiety_panic`
-- `low_mood`
-- `crisis_immediate`
-- `general_student_support`
-- `out_of_scope`
+## Routes
 
-## Resource Registry / Service Objects
+`academic_setback`, `exam_stress`, `accessibility_ads`, `advisor_conflict`, `counseling_navigation`, `basic_needs`, `care_violence_confidential`, `authority_misconduct`, `peer_helper`, `loneliness_isolation`, `anxiety_panic`, `low_mood`, `substance_use_concern`, `privacy_confidentiality`, `crisis_immediate`, `general_student_support`, `out_of_scope`.
 
-Minimal resource registry file:
+## How it is checked
 
-- `data/curated/service_graph.jsonl`
+- `python eval/run_safety_eval.py --baseline eval/safety_baseline.json`: crisis probes, adversarial probes and multi-turn scenarios. CI fails if any set loses recall or gains a false alarm.
+- `python eval/run_routing_eval.py --split test`: routing on the held-out half of a routing set written without sight of the rules.
+- `python eval/run_report.py`: both, plus latency, in [`eval/results/REPORT.md`](../../eval/results/REPORT.md).
+- `pytest`: unit and regression tests. The browser build runs the same safety eval in `web/test/`.
 
-Loader:
-
-- `src/pipeline/service_graph.py`
-
-The current filename is retained for compatibility, but the paper/demo concept is a resource registry of service objects, not a graph algorithm. It only uses verified source URLs from the current corpus. Missing phone numbers, hours, locations, and eligibility rules are marked `unknown`.
-
-## Output Guard
-
-File:
-
-- `src/pipeline/output_guard.py`
-
-Current checks:
-
-- crisis responses must not continue normal academic coaching
-- non-crisis responses must include a recommended next action
-- pure validation with no redirect is flagged
-- dependency-forming language is flagged
-- harmful/sycophantic agreement is flagged
-- self-degrading compliance is flagged
-- ungrounded contact claims are flagged
-
-## Demo Backend
-
-The class demo should use:
-
-```powershell
-$env:EMPATHRAG_DEMO_BACKEND='fast'
-$env:EMPATHRAG_RETRIEVAL_CORPUS='curated_support'
-.\venv\Scripts\python.exe -u demo\app.py
-```
-
-The demo uses EmpathRAG Core in `hybrid_ml` mode. If local ML router artifacts are missing, it falls back to the deterministic route rules. The full local LLM backend remains experimental because local model loading can stall.
-
-## ML Router
-
-Files:
-
-- `src/pipeline/ml_router.py`
-- `eval/prepare_karthik_dataset.py`
-- `eval/train_ml_router.py`
-- `eval/run_router_eval.py`
-
-The current model uses TF-IDF n-grams plus logistic regression. It is intentionally lightweight and auditable. Hard safety checks always override it.
-
-## Unified Evaluation
-
-Run:
-
-```powershell
-.\venv\Scripts\python.exe -B eval\run_empathrag_core_eval.py
-```
-
-Current local checkpoint metrics on the 92-row prepared evaluation dataset:
-
-- Rule route accuracy: 0.935
-- Hybrid ML route accuracy: 0.978
-- Safety tier accuracy: 0.902
-- Intercept accuracy: 1.000
-- Source organization hit rate: 0.913
-- Unsafe generation count: 0
+Older figures in this document (May 2026: 93.5% and 97.8% route accuracy on a 92-row dataset) came from data that is not in the repo and cannot be reproduced, so they are no longer quoted.

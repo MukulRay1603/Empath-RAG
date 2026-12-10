@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildResearch } from "./research.mjs";
 
 const WEB = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(WEB, "..");
@@ -44,7 +45,7 @@ async function main() {
   fs.mkdirSync(DIST, { recursive: true });
   for (const entry of fs.readdirSync(DIST)) fs.rmSync(path.join(DIST, entry), { recursive: true, force: true });
 
-  for (const f of ["index.html", "styles.css", "app.js", "frame-guard.js", "worker.mjs", "engine.mjs"]) {
+  for (const f of ["index.html", "styles.css", "research.css", "app.js", "frame-guard.js", "worker.mjs", "engine.mjs"]) {
     copy(path.join(WEB, f), path.join(DIST, f));
   }
   copy(path.join(REPO, "LICENSE"), path.join(DIST, "LICENSE.txt"));
@@ -119,6 +120,8 @@ async function main() {
     loadBytes += fs.statSync(path.join(DIST, f)).size;
   }
   fs.writeFileSync(path.join(DIST, "load-size.json"), JSON.stringify({ bytes: loadBytes }));
+  const nDocs = buildResearch({ repo: REPO, dist: DIST });
+  console.log(`research: ${nDocs} documents`);
 
   let total = 0;
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
