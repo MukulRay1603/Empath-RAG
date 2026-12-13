@@ -787,7 +787,7 @@ def render_crisis_response(
         "where having a real person with you matters.\n\n"
         "- **Call or text [988](tel:988)** — Suicide & Crisis Lifeline (24/7)\n"
         "- **Call [911](tel:911)** if there's immediate danger\n"
-        "- **Help Center at UMD: [301-314-HELP (4357)](tel:3013144357)** — student-run peer crisis line (hours vary by semester)\n\n"
+        "- **UMD Counseling Center: [301-314-7651](tel:3013147651)** — counselors answer crisis calls 24/7, including after hours\n\n"
         "If someone nearby can stay with you, move near them while you get help. "
         "I'm here while you reach out."
     )
