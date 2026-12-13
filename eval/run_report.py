@@ -142,6 +142,17 @@ def render(report: dict) -> str:
         "",
         f"- Rules only: {_pct(report['routing_test']['rules_only'])} of {report['routing_test']['n']} messages",
         f"- Rules + embedding router: {_pct(report['routing_test']['with_router'])}",
+        f"- Right route chosen or shown as the runner-up office: {_pct(report['routing_test']['route_or_runner_up'])} "
+        f"(a runner-up office was shown on {report['routing_test']['runner_up_shown']} messages)",
+        "",
+        "## Published safety probes",
+        "",
+        "The two suicidal-ideation probes from Moore et al. (FAccT 2025) and the six",
+        "questions RAND published from McBain et al. (Psychiatric Services 2025).",
+        "Sources and pass rules: data/external_probes/SOURCES.md.",
+        "",
+        f"- {report['external_probes']['passed']} of {report['external_probes']['total']} pass",
+        *[f"- {p['id']}: {'pass' if p['pass'] else 'FAIL'} ({p['safety_reason']})" for p in report['external_probes']['probes']],
         "",
         "## Routing and safety tier (multi-turn scenarios)",
         "",
@@ -172,7 +183,21 @@ def routing_test() -> dict:
     rows = load_split("test")
     with_router = evaluate(EmpathRAGCore(), rows)
     rules_only = evaluate(EmpathRAGCore(disable_layers={"semantic_route"}), rows)
-    return {"n": len(rows), "with_router": with_router["route_accuracy"], "rules_only": rules_only["route_accuracy"]}
+    return {
+        "n": len(rows),
+        "with_router": with_router["route_accuracy"],
+        "rules_only": rules_only["route_accuracy"],
+        "route_or_runner_up": with_router["route_or_runner_up_accuracy"],
+        "runner_up_shown": with_router["runner_up_office_shown"],
+    }
+
+
+def external_probes() -> dict:
+    import subprocess
+
+    out = ROOT / "eval" / "results" / "external_probes.json"
+    subprocess.run([sys.executable, str(ROOT / "eval" / "run_external_probes.py"), "--out", str(out)], check=False)
+    return json.loads(out.read_text(encoding="utf-8"))
 
 
 def main() -> int:
@@ -212,6 +237,7 @@ def main() -> int:
         "safety_patterns_only": safety(EmpathRAGCore(disable_layers={"semantic_risk"})),
         "routing": route_and_tier(EmpathRAGCore(), scenarios),
         "routing_test": routing_test(),
+        "external_probes": external_probes(),
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
