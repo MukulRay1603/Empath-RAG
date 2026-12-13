@@ -1267,6 +1267,10 @@ _HEDGE_ONLY_MESSAGES = frozenset({
 })
 
 
+_WH_QUESTION_RE = re.compile(r"\b(?:who|whom|where|what|which|how)\b")
+_STRANDED_PREPOSITIONS = frozenset({"to", "with", "for", "about", "from", "at", "on", "in", "into"})
+
+
 def _is_incomplete_message(message: str) -> bool:
     """True if the message looks like it trailed off or is hedge-only."""
     if not message:
@@ -1288,6 +1292,10 @@ def _is_incomplete_message(message: str) -> bool:
     words = text_lower.split()
     if not words:
         return True
+    # A question that ends on a preposition is complete: "who can I talk
+    # to", "where should I go for this", "what office deals with that".
+    if raw.endswith("?") or (_WH_QUESTION_RE.search(text_lower) and words[-1] in _STRANDED_PREPOSITIONS):
+        return False
     if words[-1] in _INCOMPLETE_TERMINAL_WORDS and len(text) < 80:
         return True
     # Short-only terminals: "is" / "are" close real sentences in longer

@@ -116,7 +116,7 @@ Keys are read from environment variables only. `.env` is git-ignored and CI runs
 
 ```powershell
 pip install pytest
-pytest -q                              # 253 tests, offline once the model is cached
+pytest -q                              # 260 tests, offline once the model is cached
 python eval/run_report.py              # every key-free eval, writes eval/results/REPORT.md
 python eval/run_safety_eval.py         # crisis-intercept eval only (the CI gate)
 python eval/run_external_probes.py     # published probes from Moore et al. 2025 and RAND 2025

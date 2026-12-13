@@ -87,3 +87,25 @@ def test_leading_idk_with_content_is_routed_on_its_own(core):
         "idk my friend trauma dumps on me every night and I feel guilty setting a boundary",
     ])
     assert results[1].route_label != "accessibility_ads"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "coming out to my parents went badly and I'm gay and alone, who can I talk to",
+        "my advisor keeps yelling at me, which office do I go to",
+        "where do I even go for this",
+        "is there someone I can talk to?",
+    ],
+)
+def test_question_ending_on_preposition_is_complete(message):
+    from src.pipeline.core import _is_incomplete_message
+
+    assert not _is_incomplete_message(message)
+
+
+@pytest.mark.parametrize("message", ["I was going to", "so I talked to", "my roommate and"])
+def test_trailing_fragment_is_still_incomplete(message):
+    from src.pipeline.core import _is_incomplete_message
+
+    assert _is_incomplete_message(message)
