@@ -74,6 +74,8 @@ class EmpathRAGResult:
     # Second-stage semantic risk check (see semantic_risk.py).
     risk_checkin: bool = False
     semantic_risk: dict | None = None
+    # Runner-up route whose office was also shown, when the router was unsure.
+    route_alternative: str = ""
 
     def to_dict(self) -> dict:
         row = asdict(self)
@@ -117,6 +119,8 @@ class _TurnPlan:
     escalation_reason: str
     risk_checkin: bool = False
     semantic_risk: dict | None = None
+    alt_source_name: str = ""
+    route_alternative: str = ""
 
 
 class EmpathRAGCore:
@@ -221,6 +225,12 @@ class EmpathRAGCore:
 
     # Number of follow-up turns that stay in crisis mode after an intercept.
     POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
+    # When the embedding router's top two routes score closer than this,
+    # the runner-up's office replaces the third office sign. Chosen on the
+    # dev split (leave-one-out): it lifted dev routing from 76 to 81 of 111
+    # while showing a second office on 24 turns. On the held-out test split
+    # it lifts routing from 89 to 95 of 127 (eval/run_routing_eval.py).
+    ROUTE_TIE_MARGIN = float(os.getenv("EMPATHRAG_ROUTE_TIE_MARGIN", "0.02"))
     # Upper bound on sessions kept in memory; the oldest are evicted first.
     MAX_SESSIONS = int(os.getenv("EMPATHRAG_MAX_SESSIONS", "500"))
 
@@ -432,6 +442,7 @@ class EmpathRAGCore:
         latency["classifier_ms"] = _elapsed_ms(t0)
 
         route_label = ml_prediction.route_label if backend_mode in {"hybrid_ml", "real_llm"} else rule_decision.route.value
+        route_alternative = ""
         # Second-stage router: only where the keyword rules fell back to a
         # default, never for a crisis or a route a rule chose.
         if (
@@ -441,10 +452,14 @@ class EmpathRAGCore:
             and "semantic_route" not in self.disable_layers
         ):
             t0 = time.perf_counter()
-            semantic_route = self.semantic_router.predict(message)
+            ranked_routes = self.semantic_router.rank(message)
             latency["semantic_route_ms"] = _elapsed_ms(t0)
-            if semantic_route is not None:
-                route_label = semantic_route[0]
+            if ranked_routes:
+                route_label = ranked_routes[0][0]
+                # Two routes nearly tied: the router is unsure, so the
+                # runner-up's office is shown too (see ROUTE_TIE_MARGIN).
+                if len(ranked_routes) > 1 and ranked_routes[0][1] - ranked_routes[1][1] < self.ROUTE_TIE_MARGIN:
+                    route_alternative = ranked_routes[1][0]
         # A follow-up with no topic of its own ("yes", "where should I go",
         # "who should I talk to") stays on the conversation's last specific
         # route instead of being routed from its own few words.
@@ -462,6 +477,7 @@ class EmpathRAGCore:
             and last_route
         ):
             route_label = last_route
+            route_alternative = ""
         elif (
             safety_tier != SafetyTier.IMMINENT_SAFETY
             and rule_decision.reason not in FALLBACK_REASONS
@@ -544,6 +560,20 @@ class EmpathRAGCore:
             retrieved = []
         else:
             retrieved = self._retrieve(message, route_label, safety_tier.value, audience_mode, should_intercept)
+        alt_source_name = ""
+        if route_alternative and route_alternative != route_label and not should_intercept and not risk_checkin and retrieved:
+            alt_rows = [
+                row for row in self._retrieve(message, route_alternative, safety_tier.value, audience_mode, False)
+                if row.get("why_retrieved", "").startswith("resource registry")
+            ]
+            names = {row.get("source_name") for row in retrieved}
+            alt_row = next((row for row in alt_rows if row.get("source_name") not in names), None)
+            if alt_row is not None:
+                alt_row = dict(alt_row, why_retrieved="resource registry: second-closest topic")
+                # Third place, so it is among the three signs shown up front.
+                retrieved = retrieved[:2] + [alt_row] + retrieved[2:]
+                retrieved = retrieved[: max(self.top_k, 3)]
+                alt_source_name = alt_row.get("source_name", "")
         latency["retrieval_ms"] = _elapsed_ms(t0)
 
         # Cross-cutting: when an F-1 / visa / international-status worry shows up
@@ -778,6 +808,8 @@ class EmpathRAGCore:
             escalation_reason=escalation_reason,
             risk_checkin=risk_checkin,
             semantic_risk=semantic_info,
+            alt_source_name=alt_source_name,
+            route_alternative=route_alternative if alt_source_name else "",
         )
 
     def _finalize_turn(
@@ -810,6 +842,11 @@ class EmpathRAGCore:
 
         if plan.risk_checkin:
             response = CHECKIN_TEXT
+        elif plan.stage == "offer" and plan.alt_source_name and not plan.should_intercept:
+            response = (
+                f"{response.rstrip()}\n\nI wasn't sure which office fits best, so I also included "
+                f"{plan.alt_source_name} in case it's closer to what you need."
+            )
 
         latency = dict(plan.latency)
         latency["total_ms"] = _elapsed_ms(plan.t_total)
@@ -889,6 +926,7 @@ class EmpathRAGCore:
             rephraser_last_error=(rephrase_result.last_error if rephrase_result else ""),
             risk_checkin=plan.risk_checkin,
             semantic_risk=plan.semantic_risk,
+            route_alternative=plan.route_alternative,
         )
 
     def _run_optional_guardrail(self, message: str, skip_ig: bool) -> dict:

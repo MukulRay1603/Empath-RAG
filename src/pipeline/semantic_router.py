@@ -72,8 +72,8 @@ class SemanticRouter:
     def available(self) -> bool:
         return self._load()
 
-    def predict(self, text: str) -> tuple[str, float] | None:
-        """Return (route, score) for the closest route, or None if unavailable."""
+    def rank(self, text: str) -> list[tuple[str, float]] | None:
+        """Every route with its score, closest first, or None if unavailable."""
         if not text or not text.strip() or not self._load():
             return None
         try:
@@ -85,5 +85,9 @@ class SemanticRouter:
             route: _top_k_mean([_dot(e, vec) for e in examples], min(self.k, len(examples)))
             for route, examples in self._by_route.items()
         }
-        route = max(scores, key=scores.__getitem__)
-        return route, round(scores[route], 4)
+        return sorted(((r, round(v, 4)) for r, v in scores.items()), key=lambda item: item[1], reverse=True)
+
+    def predict(self, text: str) -> tuple[str, float] | None:
+        """Return (route, score) for the closest route, or None if unavailable."""
+        ranked = self.rank(text)
+        return ranked[0] if ranked else None

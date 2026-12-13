@@ -15,9 +15,24 @@ class _Fixed:
         self.route = route
         self.calls = 0
 
-    def predict(self, text):
+    def rank(self, text):
         self.calls += 1
-        return self.route, 0.9
+        return [(self.route, 0.9), ("out_of_scope", 0.5)]
+
+    def predict(self, text):
+        return self.rank(text)[0]
+
+
+class _Tied(_Fixed):
+    """Two routes nearly tied, so the runner-up's office should be added."""
+
+    def __init__(self, route, runner_up):
+        super().__init__(route)
+        self.runner_up = runner_up
+
+    def rank(self, text):
+        self.calls += 1
+        return [(self.route, 0.80), (self.runner_up, 0.79), ("out_of_scope", 0.5)]
 
 
 def _core(route):
@@ -60,3 +75,28 @@ def test_embedder_failure_keeps_rules():
         raise RuntimeError("no model")
 
     assert SemanticRouter(embedder=broken).predict("anything") is None
+
+
+def _core_with(router):
+    core = EmpathRAGCore(disable_layers={"semantic_risk"})
+    core.semantic_router = router
+    return core
+
+
+def test_near_tie_adds_runner_up_office_as_third_sign():
+    core = _core_with(_Tied("basic_needs", "accessibility_ads"))
+    core.reset_session("tie")
+    result = core.run_turn("everything feels like a lot and idk", session_id="tie", audience_mode="student", turn_index=0)
+    assert result.route_label == "basic_needs"
+    assert result.route_alternative == "accessibility_ads"
+    names = [s["source_name"] for s in result.retrieved_sources]
+    assert "ADS" in names[2] or "Accessibility" in names[2]
+    assert result.retrieved_sources[2]["why_retrieved"] == "resource registry: second-closest topic"
+
+
+def test_clear_winner_adds_no_runner_up():
+    core = _core_with(_Fixed("basic_needs"))
+    core.reset_session("clear")
+    result = core.run_turn("everything feels like a lot and idk", session_id="clear", audience_mode="student", turn_index=0)
+    assert result.route_alternative == ""
+    assert all(s["why_retrieved"] != "resource registry: second-closest topic" for s in result.retrieved_sources)

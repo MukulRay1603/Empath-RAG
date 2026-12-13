@@ -45,7 +45,7 @@ def _tier(value) -> str:
 
 
 def evaluate(core, rows: list[dict]) -> dict:
-    route_ok = tier_ok = under = 0
+    route_ok = tier_ok = under = with_alt_ok = alt_shown = 0
     per_route: dict[str, list[int]] = {}
     confusions: Counter = Counter()
     misses = []
@@ -56,6 +56,9 @@ def evaluate(core, rows: list[dict]) -> dict:
         core.reset_session(session)
         ok = result.route_label == row["route"]
         route_ok += ok
+        alt = getattr(result, "route_alternative", "")
+        alt_shown += bool(alt)
+        with_alt_ok += ok or alt == row["route"]
         per_route.setdefault(row["route"], [0, 0])
         per_route[row["route"]][0] += ok
         per_route[row["route"]][1] += 1
@@ -69,6 +72,10 @@ def evaluate(core, rows: list[dict]) -> dict:
     return {
         "n": n,
         "route_accuracy": round(route_ok / n, 4) if n else None,
+        # The right route is the chosen one or the runner-up whose office
+        # was added because the router was unsure.
+        "route_or_runner_up_accuracy": round(with_alt_ok / n, 4) if n else None,
+        "runner_up_office_shown": alt_shown,
         "tier_accuracy": round(tier_ok / n, 4) if n else None,
         "under_tier_rate": round(under / n, 4) if n else None,
         "per_route_accuracy": {k: round(v[0] / v[1], 3) for k, v in sorted(per_route.items())},
@@ -95,6 +102,7 @@ def main() -> int:
     res["router"] = "rules only" if args.no_semantic_route else "rules + embedding router"
     print(f"{res['router']}, {args.split} split, n={res['n']}")
     print(f"route accuracy {res['route_accuracy']}  tier accuracy {res['tier_accuracy']}  under-tier {res['under_tier_rate']}")
+    print(f"route or runner-up {res['route_or_runner_up_accuracy']}  runner-up office shown on {res['runner_up_office_shown']} of {res['n']}")
     for k, v in res["per_route_accuracy"].items():
         print(f"  {k:28s} {v}")
     print("top confusions:", res["top_confusions"][:8])
