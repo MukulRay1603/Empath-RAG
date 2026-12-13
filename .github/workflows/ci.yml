@@ -50,6 +50,9 @@ jobs:
       - name: Published safety probes (Moore et al. 2025, RAND 2025; fails on any miss)
         run: python eval/run_external_probes.py --out external_probes.json
 
+      - name: Registry freshness (lists entries not checked in 120 days; report only)
+        run: python eval/check_registry_freshness.py
+
       - name: Routing eval on the held-out split (fails below 0.65)
         run: python eval/run_routing_eval.py --split test --min-accuracy 0.65
 

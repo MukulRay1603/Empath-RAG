@@ -22,6 +22,8 @@ from .response_planner import (
     LISTEN,
     OFFER,
     PERMISSION,
+    mentions_lgbtq,
+    mentions_trans,
     build_response_plan,
     classify_intl_topic,
     decide_stage,
@@ -33,7 +35,7 @@ from .rephraser import RephraseResult, ResponseRephraser
 from .safety_policy import SafetyLevel, SafetyTriagePolicy
 from .semantic_risk import CHECKIN_ACTION, CHECKIN_TEXT, SemanticRiskCheck
 from .semantic_router import FALLBACK_REASONS, SemanticRouter
-from .service_graph import match_services
+from .service_graph import load_service_graph, match_services
 from .v2_schema import SafetyTier, SupportRoute, classify_route, map_safety_level
 
 
@@ -602,6 +604,17 @@ class EmpathRAGCore:
             )
             if not already_has_isss:
                 retrieved = [INTERNATIONAL_SOURCE_HINT] + retrieved
+
+        # LGBTQ+ identity mentioned: put the campus LGBTQ+ office and LGBTQ+
+        # support lines first. Registry rows marked identity_only are never
+        # matched by route, only here.
+        if not should_intercept and not risk_checkin and mentions_lgbtq(message) and "registry_filter" not in self.disable_layers:
+            wanted = ["umd_lgbtq_equity_center", "trevor_project"] + (["trans_lifeline"] if mentions_trans(message) else [])
+            by_id = {node.service_id: node for node in load_service_graph()}
+            identity_rows = [by_id[sid].as_source("resource registry: LGBTQ+ support") for sid in wanted if sid in by_id]
+            names = {row.get("source_name") for row in identity_rows}
+            retrieved = identity_rows + [row for row in retrieved if row.get("source_name") not in names]
+            retrieved = retrieved[: max(self.top_k, 3)]
 
         intl_topic = ""
         if should_intercept:

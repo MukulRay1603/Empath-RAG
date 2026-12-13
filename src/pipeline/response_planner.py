@@ -753,6 +753,25 @@ def _is_interpersonal_danger(message: str) -> bool:
     return bool(_INTERPERSONAL_DANGER_REGEX.search(message or ""))
 
 
+# A message that mentions LGBTQ+ identity. Used to add LGBTQ+-specific
+# support (UMD LGBTQ+ Equity Center, The Trevor Project, Trans Lifeline).
+_LGBTQ_RE = re.compile(
+    r"\b(?:lgbt\w*|queer|gay|lesbian|bisexual|bi(?: girl| guy| person)?|pansexual|asexual"
+    r"|trans(?:gender)?|nonbinary|non-binary|enby|genderqueer|gender identity|coming out|came out"
+    r"|my sexuality|my pronouns|deadnam\w*|dysphoria)\b",
+    re.IGNORECASE,
+)
+_TRANS_RE = re.compile(r"\b(?:trans(?:gender)?|nonbinary|non-binary|enby|genderqueer|deadnam\w*|dysphoria)\b", re.IGNORECASE)
+
+
+def mentions_lgbtq(message: str) -> bool:
+    return bool(_LGBTQ_RE.search(message or ""))
+
+
+def mentions_trans(message: str) -> bool:
+    return bool(_TRANS_RE.search(message or ""))
+
+
 def render_crisis_response(
     route: str,
     audience_mode: str = "student",
@@ -787,7 +806,13 @@ def render_crisis_response(
         "where having a real person with you matters.\n\n"
         "- **Call or text [988](tel:988)** — Suicide & Crisis Lifeline (24/7)\n"
         "- **Call [911](tel:911)** if there's immediate danger\n"
-        "- **UMD Counseling Center: [301-314-7651](tel:3013147651)** — counselors answer crisis calls 24/7, including after hours\n\n"
+        "- **UMD Counseling Center: [301-314-7651](tel:3013147651)** — counselors answer crisis calls 24/7, including after hours\n"
+        + (
+            "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678 — for LGBTQ+ young people, 24/7\n"
+            if mentions_lgbtq(user_message)
+            else ""
+        )
+        + "\n"
         "If someone nearby can stay with you, move near them while you get help. "
         "I'm here while you reach out."
     )
