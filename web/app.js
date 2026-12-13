@@ -255,14 +255,14 @@ function renderOffices(sources) {
     actions.className = "office-actions";
     const { phones, emails } = contactsOf(s.contact);
     for (const phone of phones) {
-      const a = actionLink(`tel:${phone.replace(/-/g, "")}`, `Call ${phone}`, `Call ${s.title} at ${phone}`);
+      const a = actionLink(`tel:${phone.replace(/-/g, "")}`, `Call ${phone}`, `Call ${phone}, ${s.title}`);
       if (a) actions.append(a);
     }
     for (const email of emails) {
-      const a = actionLink(`mailto:${email}`, "Email", `Email ${s.title} at ${email}`);
+      const a = actionLink(`mailto:${email}`, "Email", `Email ${s.title}, ${email}`);
       if (a) actions.append(a);
     }
-    const site = actionLink(href, "Website", `${s.title} website, ${domainOf(href)}`);
+    const site = actionLink(href, "Website", `Website: ${s.title}, ${domainOf(href)}`);
     if (site) actions.append(site);
     body.append(actions);
     if (s.last_verified) {
