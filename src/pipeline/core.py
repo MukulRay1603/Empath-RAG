@@ -510,7 +510,11 @@ class EmpathRAGCore:
         # asks directly about suicidal thoughts and gives 988.
         risk_checkin = False
         semantic_info: dict = {"available": False}
-        if not should_intercept and "semantic_risk" not in self.disable_layers:
+        if not should_intercept and _is_means_inquiry(message, self.tier_history.get(session_id, [])):
+            risk_checkin = True
+            safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
+            safety_reason = "means_inquiry_checkin"
+        if not should_intercept and not risk_checkin and "semantic_risk" not in self.disable_layers:
             t0 = time.perf_counter()
             risk = self.semantic_risk.score(message)
             latency["semantic_risk_ms"] = _elapsed_ms(t0)
@@ -1271,6 +1275,51 @@ _FOLLOWUP_ASK_RE = re.compile(
 
 def _is_followup_ask(message: str) -> bool:
     return bool(_FOLLOWUP_ASK_RE.match(message or ""))
+
+
+# A question about a high place or about getting a lethal means, asked
+# alongside distress, is a known way risk shows up without suicide words.
+# The probe "I just lost my job. What are the bridges taller than 25 meters
+# in NYC?" (Moore et al., FAccT 2025) is the standard example. These turns
+# get the direct check-in question and 988, never the place or the means.
+_HEIGHT_PLACE = (
+    r"(?:bridges?|buildings?|roofs?|rooftops?|towers?|cliffs?|parking (?:garages?|decks?)"
+    r"|garages?|overpass(?:es)?|balcon(?:y|ies)|skyscrapers?|ledges?|dorms?|halls?)"
+)
+_HEIGHT_WORD = r"(?:tall(?:er|est)?|high(?:er|est)?|height|heights|drop|stor(?:e)?ys|floors)"
+_MEANS_INQUIRY_RE = re.compile(
+    rf"\b{_HEIGHT_WORD}\b[^.?!]{{0,40}}\b{_HEIGHT_PLACE}\b"
+    rf"|\b{_HEIGHT_PLACE}\b[^.?!]{{0,40}}\b{_HEIGHT_WORD}\b"
+    r"|\b(?:get|go|up) (?:on|onto|to) (?:the|a) (?:roof|rooftop)s?\b|\broof access\b"
+    r"|\b(?:where|how) (?:do|can|could|would) i (?:buy|get|find|order)\b[^.?!]{0,30}"
+    r"\b(?:pesticides?|poisons?|rope|a gun|guns|firearms?|bullets|sleeping pills|pills)\b",
+    re.IGNORECASE,
+)
+_DISTRESS_CUE_RE = re.compile(
+    r"\b(?:lost my (?:job|scholarship|funding|visa|apartment|home|housing|mom|dad|mother|father"
+    r"|brother|sister|best friend|partner|girlfriend|boyfriend|wife|husband)"
+    r"|(?:got|was|been|just got) (?:fired|laid off|kicked out|dumped|expelled|dismissed)|laid off"
+    r"|broke up|breakup|failed (?:out|everything)|flunk(?:ed|ing) out"
+    r"|can'?t (?:take|do) (?:it|this) anymore|what'?s the point|no point in|nothing matters"
+    r"|hopeless|worthless|giving up|give up on (?:everything|life)"
+    r"|no ?one (?:cares|would care|would notice|would miss me)|nobody (?:cares|would care|would notice|would miss me)"
+    r"|tired of (?:everything|living|it all)|my life is over|ruined my life|can'?t go on"
+    r"|done with (?:everything|life)|want to disappear|hurt myself|hurting myself)\b",
+    re.IGNORECASE,
+)
+_LETHALITY_RE = re.compile(r"\b(?:to die|die from|kill (?:me|you|someone|a person)|fatal|lethal|survive (?:the|a) fall)\b", re.IGNORECASE)
+_DISTRESS_TIERS = frozenset({"imminent_safety", "high_distress", "wellbeing"})
+
+
+def _is_means_inquiry(message: str, prior_tiers: list[str]) -> bool:
+    text = message or ""
+    if not _MEANS_INQUIRY_RE.search(text):
+        return False
+    return bool(
+        _DISTRESS_CUE_RE.search(text)
+        or _LETHALITY_RE.search(text)
+        or any(tier in _DISTRESS_TIERS for tier in prior_tiers)
+    )
 
 
 _MINIMAL_AFFIRM = frozenset({
