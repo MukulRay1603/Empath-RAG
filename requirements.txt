@@ -45,5 +45,5 @@ python-dotenv>=1.2.4
 requests>=2.31
 
 # Progress bars (used by some scripts)
-tqdm>=4.67
+tqdm>=4.70.2
 
