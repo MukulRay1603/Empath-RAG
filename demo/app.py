@@ -14,6 +14,7 @@ import uuid
 from html import escape
 from pathlib import Path
 
+import json_backend  # noqa: F401  (must run before gradio: replaces orjson, see the module)
 import gradio as gr
 
 # Load .env (GROQ_API_KEY, OPENROUTER_API_KEY, etc.) before any provider

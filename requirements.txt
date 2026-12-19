@@ -14,6 +14,11 @@ gradio==6.33.0
 pillow>=13.0
 filelock>=4.3
 
+# Gradio imports orjson, which has four unpatched bugs (CVE-2026-111182,
+# -111186, -111189, -120506; disclosed 2026-12-10, no fixed release).
+# demo/json_backend.py loads this fork in its place before Gradio starts.
+meteorjson==3.13.0
+
 # Hybrid route classifier (TF-IDF + logistic regression).
 # Loose lower bounds so the resolver picks wheels compatible with the
 # Python version configured in the README YAML (currently 3.11).
