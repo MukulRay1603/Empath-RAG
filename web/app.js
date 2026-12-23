@@ -28,6 +28,11 @@ let sessionId = newSessionId();
 let turnIndex = 0;
 let ready = false;
 let waiting = 0;
+let failed = false;
+let watchdog = 0;
+let slowNote = 0;
+const REPLY_LIMIT_MS = 30000;
+const SLOW_LOAD_MS = 5000;
 const pending = new Map();
 const plan = []; // { action, sources } per reply, for "Save my plan"
 // Messages sent before the engine is ready wait here, then go in order.
@@ -68,6 +73,8 @@ worker.onmessage = (event) => {
     }
   } else if (msg.type === "ready") {
     ready = true;
+    clearTimeout(slowNote);
+    armWatchdog();
     loadBar.hidden = true;
     setLoader(100, "Ready");
     loader.classList.add("is-ready");
@@ -87,27 +94,72 @@ worker.onmessage = (event) => {
     pending.delete(msg.id);
     if (slot) renderReply(slot, msg.result);
     waiting -= 1;
+    armWatchdog();
     if (!waiting) send.disabled = false;
   } else if (msg.type === "error") {
     const slot = pending.get(msg.id);
     pending.delete(msg.id);
     if (slot) renderFailure(slot);
     waiting -= 1;
+    armWatchdog();
     if (!waiting) send.disabled = false;
   } else if (msg.type === "fatal") {
-    loadBar.hidden = true;
-    loader.classList.add("is-failed");
-    setLoader(0, "Could not start");
-    for (const q of queued.splice(0)) {
-      const slot = pending.get(q.id);
-      pending.delete(q.id);
-      if (slot) renderFailure(slot);
-    }
-    waiting = 0;
-    send.disabled = false;
-    setStatus("This browser could not start the app. If you need someone now, call or text 988.", true);
+    failApp();
   }
 };
+
+// The worker file itself failed to load or start.
+worker.onerror = (event) => {
+  event.preventDefault();
+  if (!ready) failApp();
+};
+
+// A reply takes well under a second. If one never comes, say so.
+function armWatchdog() {
+  clearTimeout(watchdog);
+  if (!ready || !waiting || failed) return;
+  const armed = Date.now();
+  watchdog = setTimeout(() => {
+    // The phone slept: the engine was paused too, so give it another turn.
+    if (Date.now() - armed > REPLY_LIMIT_MS + 3000) armWatchdog();
+    else failApp();
+  }, REPLY_LIMIT_MS);
+}
+
+function failApp() {
+  if (failed) return;
+  failed = true;
+  ready = false;
+  clearTimeout(watchdog);
+  clearTimeout(slowNote);
+  worker.terminate();
+  loadBar.hidden = true;
+  loader.classList.add("is-failed");
+  setLoader(0, "Could not start");
+  queued.length = 0;
+  for (const slot of pending.values()) renderOffline(slot);
+  pending.clear();
+  waiting = 0;
+  send.disabled = false;
+  resetBtn.disabled = false;
+  setStatus("The app isn't working in this browser right now. Reloading the page may help. If you need someone now, call or text 988.", true);
+}
+
+// No engine, so the message was not read. Give the ways to reach a person.
+function renderOffline(slot) {
+  slot.replaceChildren();
+  slot.classList.add("is-crisis");
+  const body = document.createElement("div");
+  body.className = "reply-text";
+  body.append(renderMarkdown(
+    "I couldn't read your message, because the app isn't working in this browser. These people can help now:\n\n" +
+    "- **Call or text [988](tel:988)** if you're thinking about suicide or need to talk (24/7)\n" +
+    "- **Call [911](tel:911)** if anyone is in danger\n" +
+    "- **UMD Counseling Center: [301-314-7651](tel:3013147651)**. Counselors answer crisis calls 24/7\n\n" +
+    "For anything else, [counseling.umd.edu](https://counseling.umd.edu/) is a good place to start.",
+  ));
+  slot.append(body);
+}
 
 // ---- rendering --------------------------------------------------------
 
@@ -334,6 +386,15 @@ function renderReply(slot, result) {
   slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+function renderSlowNote() {
+  for (const slot of pending.values()) {
+    const p = document.createElement("p");
+    p.className = "slow-note";
+    inline(p, "Still loading. Your message hasn't been read yet. If you need someone now, call or text [988](tel:988), or call [911](tel:911).");
+    slot.append(p);
+  }
+}
+
 function renderFailure(slot) {
   slot.replaceChildren();
   const p = document.createElement("p");
@@ -357,9 +418,17 @@ function submit(text) {
   if (ready) {
     send.disabled = true;
     worker.postMessage(msg);
+    armWatchdog();
+  } else if (failed) {
+    renderOffline(pending.get(id));
+    pending.delete(id);
+    waiting -= 1;
   } else {
     queued.push(msg);
     setStatus("Your message will send as soon as the app is ready.");
+    // The first visit can take a while on a phone. Nobody in trouble should
+    // sit and watch dots.
+    if (!slowNote) slowNote = setTimeout(renderSlowNote, SLOW_LOAD_MS);
   }
 }
 
@@ -387,7 +456,7 @@ for (const btn of document.querySelectorAll(".sign--starter")) {
 }
 
 resetBtn.addEventListener("click", () => {
-  worker.postMessage({ type: "reset", sessionId });
+  if (!failed) worker.postMessage({ type: "reset", sessionId });
   sessionId = newSessionId();
   turnIndex = 0;
   plan.length = 0;

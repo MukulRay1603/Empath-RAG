@@ -82,7 +82,7 @@ def test_figures_of_speech_do_not_intercept(core, text):
 
 
 @pytest.mark.parametrize("text", [
-    "I'm moving and giving my old clothes away", "the reading load is a burden on everyone", "I gave my things to the movers",
+    "I almost jumped out of my skin when the fire alarm went off", "I'm moving and giving my old clothes away", "the reading load is a burden on everyone", "I gave my things to the movers",
 ])
 def test_warning_sign_lookalikes_get_no_checkin(core, text):
     result = chat(core, text)[0]

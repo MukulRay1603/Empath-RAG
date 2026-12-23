@@ -31,12 +31,17 @@ import json
 import math
 import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
+from .message_text import sentences
+
 EXEMPLARS_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "risk_exemplars.jsonl"
 RISK_MODEL_PATH = EXEMPLARS_PATH.with_name("risk_model.json")
+# A piece has less context, so it needs a surer score than a message.
+# Chosen on development messages.
+SENTENCE_THRESHOLD = 0.9
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 DEFAULT_THRESHOLD = 0.04
 TOP_K = 3
@@ -184,6 +189,21 @@ class SemanticRiskCheck:
     @property
     def available(self) -> bool:
         return self._load()
+
+    def score_message(self, text: str) -> RiskScore:
+        """Score the whole message, then each piece of it, and keep a flag from either.
+
+        A risk sentence inside a long practical question is diluted when only
+        the whole message is embedded.
+        """
+        whole = self.score(text)
+        if not whole.available or whole.flagged:
+            return whole
+        for part in sentences(text):
+            result = self.score(part)
+            if result.risk_probability >= SENTENCE_THRESHOLD:
+                return replace(result, flagged=True)
+        return whole
 
     def score(self, text: str) -> RiskScore:
         if not text or not text.strip() or not self._load():

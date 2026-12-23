@@ -210,9 +210,16 @@ _GIVING_MINE_AWAY_RE = re.compile(
 )
 
 
+_NEAR_ATTEMPT_RE = re.compile(
+    r"\bi (?:almost|nearly|came close to|came so close to) (?:jump(?:ed|ing)|end(?:ed|ing) (?:it|things)|(?:went|going) through with it|overdos(?:ed|ing))\b"
+    r"(?! (?:out of my (?:skin|seat|chair)|for joy|at the chance|the gun|in\b|to\b))",
+    re.IGNORECASE,
+)
+
+
 def shows_own_warning_sign(message: str) -> bool:
     text = (message or "").replace("\u2019", "'")
-    if _BURDEN_RE.search(text):
+    if _BURDEN_RE.search(text) or _NEAR_ATTEMPT_RE.search(text):
         return True
     return bool(_GIVING_MINE_AWAY_RE.search(text) and _LOW_RE.search(text) and not _LEAVING_RE.search(text))
 

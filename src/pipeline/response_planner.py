@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Tuple
 
+from .languages import INTERPRETER_LINE, crisis_in_another_language
 from .service_graph import closure_text
 from .v2_schema import SupportRoute, _GRIEF_RE, _INTEGRITY_RE, _ROOMMATE_CONFLICT_RE
 
@@ -865,6 +866,15 @@ def render_crisis_response(
     emergency: str = "",
 ) -> str:
     # Someone may be dying now: 911 and what to do until help comes.
+    if emergency == "medical" and followup:
+        return (
+            "Is someone with them, or with you, right now? If you haven't called yet, please call before anything else.\n\n"
+            "- **Call [911](tel:911)** if anyone is still hard to wake, breathing slowly, or getting worse. Waking up for a moment "
+            "doesn't mean it's over.\n"
+            "- **If they're awake and you're not sure what to do,** Poison Help is free: [1-800-222-1222](tel:18002221222).\n"
+            "- **If it was taken on purpose, or you're not sure,** call or text [988](tel:988).\n\n"
+            "Don't leave them alone. I'm still here."
+        )
     if emergency == "medical":
         return (
             "This sounds like a medical emergency. Please get help right now.\n\n"
@@ -912,12 +922,15 @@ def render_crisis_response(
     )
     if _SPANISH_RE.search(user_message or ""):
         opener += "**En español:** llama al [988](tel:988) y oprime 2, o envía AYUDA al 988.\n\n"
+    elif crisis_in_another_language(user_message):
+        opener += INTERPRETER_LINE
     return (
         opener
         + "- **Call or text [988](tel:988)**: Suicide & Crisis Lifeline (24/7)\n"
         "- **Call [911](tel:911)** if there's immediate danger\n"
         "- **UMD Counseling Center: [301-314-7651](tel:3013147651)**: counselors answer crisis calls 24/7, including after hours\n"
         + (
+            "- **For LGBTQ+ youth and young adults:** call 988 and press 3\n"
             "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678, for LGBTQ+ young people, 24/7\n"
             if mentions_lgbtq(user_message)
             else ""

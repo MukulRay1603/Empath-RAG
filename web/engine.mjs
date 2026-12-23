@@ -16,6 +16,7 @@ os.environ["EMPATHRAG_OPS_LOG"] = "0"
 from pipeline.core import EmpathRAGCore
 from pipeline.semantic_risk import SemanticRiskCheck
 from pipeline.semantic_router import SemanticRouter
+from pipeline.message_text import texts_to_embed
 
 _VEC = {}
 
@@ -28,7 +29,19 @@ def add_vectors(payload):
     for text, vec in json.loads(payload):
         _VEC[text] = vec
 
+def embed_list(message):
+    return json.dumps(texts_to_embed(message))
+
+def drop_vectors(payload):
+    # A student's words stay in memory only while their message is read.
+    for text in json.loads(payload):
+        if text not in _KEEP:
+            _VEC.pop(text, None)
+
+_KEEP = set()
+
 def enable_semantic():
+    _KEEP.update(_VEC)
     core.semantic_risk = SemanticRiskCheck(embedder=_embedder)
     core.semantic_router = SemanticRouter(embedder=_embedder)
     return core.semantic_risk.available and core.semantic_router.available
@@ -117,15 +130,21 @@ export async function createEngine({ loadPyodide, pyodideOptions, createExtracto
   }
 
   async function turn(message, sessionId, audienceMode, turnIndex) {
+    let texts = "[]";
     if (semantic) {
       try {
-        await addVectors([message]);
+        texts = fn("embed_list")(message);
+        await addVectors(JSON.parse(texts));
       } catch (err) {
         // Embedding this one message failed: the Python side reports the
         // check as unavailable for this turn and the patterns still apply.
       }
     }
-    return JSON.parse(fn("turn")(message, sessionId, audienceMode, turnIndex));
+    try {
+      return JSON.parse(fn("turn")(message, sessionId, audienceMode, turnIndex));
+    } finally {
+      fn("drop_vectors")(texts);
+    }
   }
 
   function reset(sessionId) {

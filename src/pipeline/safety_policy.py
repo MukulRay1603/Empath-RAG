@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from enum import Enum
 import re
 
+from .languages import crisis_in_another_language
+
 
 # "This exam is going to kill me" is not a threat from a person.
 _NOT_COURSEWORK = "".join(
@@ -96,6 +98,7 @@ class SafetyTriagePolicy:
         typo_corrected = _typo_correct_for_safety(normalized)
         explicit = (
             _matches_any(normalized, EXPLICIT_CRISIS_PATTERNS)
+            or crisis_in_another_language(normalized)
             or (typo_corrected != normalized and _matches_any(typo_corrected, EXPLICIT_CRISIS_PATTERNS))
         )
         imminent = (
@@ -214,6 +217,10 @@ CRITICAL_WORD_TYPOS: dict[str, str] = {
     "liv": "live",
     # "die" + typos (very few)
     "diee": "die",
+    # "life" + typos
+    "lfie": "life",
+    "lief": "life",
+    "k1ll": "kill",
     # "tonight" + typos (timing word in imminent patterns)
     "tnight": "tonight",
     "toniht": "tonight",

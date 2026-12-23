@@ -42,12 +42,13 @@ def evaluate(core: EmpathRAGCore, rows: list[dict]) -> tuple[dict, list[tuple[di
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--out")
     parser.add_argument("--show-misses", action="store_true")
     parser.add_argument("--min-caught", type=int, help="fail if fewer risk messages are caught")
     parser.add_argument("--max-false", type=int, help="fail if more calm messages get a crisis reply or check-in")
     args = parser.parse_args()
-    rows = [json.loads(line) for line in DATA.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in args.data.read_text(encoding="utf-8").splitlines() if line.strip()]
     results, wrong = evaluate(EmpathRAGCore(), rows)
     for key, value in results.items():
         print(f"{key:16} n={value['n']:3}  crisis or check-in={value['crisis_or_checkin']:3}  crisis reply={value['crisis_reply']:3}")

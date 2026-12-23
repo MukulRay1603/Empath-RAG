@@ -27,6 +27,8 @@ class _Stub:
         self.calls.append(text)
         return self.result
 
+    score_message = score
+
 
 def _core(stub):
     core = EmpathRAGCore()

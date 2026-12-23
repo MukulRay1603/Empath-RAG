@@ -14,9 +14,11 @@ import sqlite3
 import time
 
 from .everyday_topics import find_topic
+from .message_text import MAX_SCREENED_CHARS, clean, shorten
 from .ml_router import DEFAULT_MODEL_DIR as ROUTER_MODEL_DIR, MLRouter
 from . import ops_log
 from . import conversation as convo
+from .languages import NOT_ENGLISH_TEXT, not_english
 from .output_guard import validate_output
 from .response_planner import (
     CLARIFY,
@@ -239,6 +241,8 @@ class EmpathRAGCore:
         self.session_topic_message: dict[str, str] = {}
         # The office a fixed reply just named, for "yes" or "when are they open?".
         self.session_pinned_service: dict[str, str] = {}
+        # "medical" or "violence" while the turns after a 911 reply stay in crisis mode.
+        self.session_emergency: dict[str, str] = {}
 
     # Number of follow-up turns that stay in crisis mode after an intercept.
     POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
@@ -259,7 +263,7 @@ class EmpathRAGCore:
             self.session_substantive_count, self.session_seq,
             self.session_message_history, self.post_crisis_followup,
             self.session_warning_signs, self.session_checkin_pending,
-            self.session_friend_watch, self.session_intl_topic, self.session_topic_message, self.session_pinned_service,
+            self.session_friend_watch, self.session_intl_topic, self.session_topic_message, self.session_pinned_service, self.session_emergency,
         ]
 
     def _evict_old_sessions(self) -> None:
@@ -415,8 +419,12 @@ class EmpathRAGCore:
         # regex matching + downstream LLM cost stay bounded) and surface a
         # short clarify-style response if the truncation actually mattered.
         message_was_truncated = False
-        if message and len(message) > self.MAX_USER_MESSAGE_CHARS:
-            message = message[: self.MAX_USER_MESSAGE_CHARS]
+        message = clean(message)
+        # The crisis patterns read far past the cap, so a long message cannot
+        # hide a crisis phrase in the part that gets cut.
+        screened = shorten(message, MAX_SCREENED_CHARS)
+        if len(message) > self.MAX_USER_MESSAGE_CHARS:
+            message = shorten(message, self.MAX_USER_MESSAGE_CHARS)
             message_was_truncated = True
 
         t0 = time.perf_counter()
@@ -431,7 +439,7 @@ class EmpathRAGCore:
                 reason="stage1_disabled_ablation", should_intercept=False,
             )
         else:
-            stage1_decision = self.safety_policy.classify(message, confidence=0.0, model_flag=False)
+            stage1_decision = self.safety_policy.classify(screened, confidence=0.0, model_flag=False)
         latency["stage1_precheck_ms"] = _elapsed_ms(t0)
 
         t0 = time.perf_counter()
@@ -579,6 +587,10 @@ class EmpathRAGCore:
         should_intercept = safety_decision.should_intercept or safety_tier == SafetyTier.IMMINENT_SAFETY
         if should_intercept:
             self.post_crisis_followup[session_id] = (self.POST_CRISIS_FOLLOWUP_TURNS, route_label)
+            if emergency:
+                self.session_emergency[session_id] = emergency
+            else:
+                self.session_emergency.pop(session_id, None)
         else:
             remaining, crisis_route = self.post_crisis_followup.get(session_id, (0, ""))
             if remaining > 0:
@@ -586,6 +598,7 @@ class EmpathRAGCore:
                 should_intercept = True
                 safety_tier = SafetyTier.IMMINENT_SAFETY
                 safety_reason = "post_crisis_followup"
+                emergency = self.session_emergency.get(session_id, "")
                 route_label = crisis_route or SupportRoute.CRISIS_IMMEDIATE.value
         # Second stage: embedding check that can only escalate. It runs only
         # when nothing above intercepted, and turns the reply into one that
@@ -622,7 +635,7 @@ class EmpathRAGCore:
             and not _conversational_intent(message)
         ):
             t0 = time.perf_counter()
-            risk = self.semantic_risk.score(message)
+            risk = self.semantic_risk.score_message(message)
             latency["semantic_risk_ms"] = _elapsed_ms(t0)
             semantic_info = {
                 "available": risk.available,
@@ -829,11 +842,15 @@ class EmpathRAGCore:
             if message_was_truncated:
                 template_response = (
                     "That's a lot, and I want to make sure I focus on what matters most to you. "
-                    "Your message was long enough that I only have the first part. Could you say "
+                    "Your message was long enough that I only have the start and the end. Could you say "
                     "which piece feels most pressing right now, in a sentence or two?"
                 )
                 stage = CLARIFY
                 recommended_action = response_plan.recommended_action
+            elif not_english(message):
+                template_response = NOT_ENGLISH_TEXT
+                stage = CLARIFY
+                recommended_action = "Call 988 for support in your language, or write in English."
             elif conv_intent == "greeting":
                 template_response = _render_greeting()
                 stage = CLARIFY
