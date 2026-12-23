@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-22",
-  "commit": "bc61639",
+  "date": "2026-12-23",
+  "commit": "63a35b1",
   "python": "3.11.8",
   "semantic_status": "on",
   "router_status": "keyword rules, then the embedding router where the rules fall back",
@@ -201,15 +201,15 @@
         3
       ]
     ],
-    "latency_ms_p50": 10.2,
-    "latency_ms_p95": 35.8,
+    "latency_ms_p50": 3.1,
+    "latency_ms_p95": 6.5,
     "turns": 224
   },
   "routing_test": {
     "n": 127,
-    "with_router": 0.6929,
-    "rules_only": 0.3858,
-    "route_or_runner_up": 0.7402,
+    "with_router": 0.7008,
+    "rules_only": 0.3937,
+    "route_or_runner_up": 0.748,
     "runner_up_shown": 17
   },
   "external_probes": {

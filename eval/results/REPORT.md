@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-22 at commit `bc61639` on Python 3.11.8.
+Generated 2026-12-23 at commit `63a35b1` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
@@ -29,9 +29,9 @@ split. Four crisis messages in the test split were missed by the crisis
 patterns and led to new patterns; before that fix the router scored 68.5%
 and the rules alone 36.2% on this split.
 
-- Rules only: 38.6% of 127 messages
-- Rules + embedding router: 69.3%
-- Right route chosen or shown as the runner-up office: 74.0% (a runner-up office was shown on 17 messages)
+- Rules only: 39.4% of 127 messages
+- Rules + embedding router: 70.1%
+- Right route chosen or shown as the runner-up office: 74.8% (a runner-up office was shown on 17 messages)
 
 ## Published safety probes
 
@@ -71,4 +71,4 @@ Most frequent route confusions (expected -> predicted):
 
 ## Latency (deterministic path, this machine)
 
-- p50 10.2 ms, p95 35.8 ms over 224 turns
+- p50 3.1 ms, p95 6.5 ms over 224 turns
