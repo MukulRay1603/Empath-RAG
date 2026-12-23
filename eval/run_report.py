@@ -138,7 +138,7 @@ def render(report: dict) -> str:
         "come from the dev split only, and the router was not tuned on the test",
         "split. Four crisis messages in the test split were missed by the crisis",
         "patterns and led to new patterns; before that fix the router scored 68.5%",
-        "and the rules alone 36.2% on this split.",
+        "and the rules alone 36.2% on this split. Current figures:",
         "",
         f"- Rules only: {_pct(report['routing_test']['rules_only'])} of {report['routing_test']['n']} messages",
         f"- Rules + embedding router: {_pct(report['routing_test']['with_router'])}",

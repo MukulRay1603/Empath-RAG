@@ -27,7 +27,7 @@ definitions by a writer who did not see the rules; the router's examples
 come from the dev split only, and the router was not tuned on the test
 split. Four crisis messages in the test split were missed by the crisis
 patterns and led to new patterns; before that fix the router scored 68.5%
-and the rules alone 36.2% on this split.
+and the rules alone 36.2% on this split. Current figures:
 
 - Rules only: 38.6% of 127 messages
 - Rules + embedding router: 66.1%
