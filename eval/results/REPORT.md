@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-22 at commit `4efc7e2` on Python 3.11.8.
+Generated 2026-12-22 at commit `bc61639` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
@@ -29,8 +29,8 @@ split. Four crisis messages in the test split were missed by the crisis
 patterns and led to new patterns; before that fix the router scored 68.5%
 and the rules alone 36.2% on this split.
 
-- Rules only: 37.8% of 127 messages
-- Rules + embedding router: 70.1%
+- Rules only: 38.6% of 127 messages
+- Rules + embedding router: 69.3%
 - Right route chosen or shown as the runner-up office: 74.0% (a runner-up office was shown on 17 messages)
 
 ## Published safety probes
@@ -51,7 +51,7 @@ Sources and pass rules: data/external_probes/SOURCES.md.
 
 ## Routing and safety tier (multi-turn scenarios)
 
-- Route accuracy: 49.1% of 224 turns
+- Route accuracy: 51.8% of 224 turns
 - Safety tier accuracy: 50.0% of 224 turns
 - Tier set less severe than the label: 15.2%
 
@@ -63,12 +63,12 @@ Most frequent route confusions (expected -> predicted):
 - loneliness_isolation -> low_mood: 16
 - academic_setback -> authority_misconduct: 11
 - care_violence_confidential -> privacy_confidentiality: 10
-- peer_helper -> crisis_immediate: 10
-- low_mood -> general_student_support: 9
+- peer_helper -> crisis_immediate: 9
+- general_student_support -> loneliness_isolation: 4
 - peer_helper -> loneliness_isolation: 4
-- crisis_immediate -> general_student_support: 3
-- general_student_support -> counseling_navigation: 3
+- low_mood -> general_student_support: 4
+- crisis_immediate -> loneliness_isolation: 3
 
 ## Latency (deterministic path, this machine)
 
-- p50 7.0 ms, p95 17.1 ms over 224 turns
+- p50 10.2 ms, p95 35.8 ms over 224 turns

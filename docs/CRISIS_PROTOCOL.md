@@ -47,10 +47,16 @@ to stay near someone:
 - the UMD Counseling Center at 301-314-7651, which the Counseling Center says
   is "available 24/7 for crisis response to students"
   ([counseling.umd.edu/get-help-now](https://counseling.umd.edu/get-help-now),
-  checked December 13, 2026)
+  checked December 22, 2026)
 
 A threat from another person (stalking, assault, domestic violence) gets 911,
 a safe public place and UMD CARE to Stop Violence at 301-741-3442 instead.
+CARE is closed from December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30
+a.m., including its crisis line, so the reply also gives the National Domestic
+Violence Hotline (1-800-799-7233) and RAINN (800-656-4673), both open 24/7.
+
+A crisis message in Spanish gets the same reply with a line on reaching 988 in
+Spanish: press 2, or text AYUDA to 988.
 
 **Direct check-in.** It asks the question outright and gives 988:
 
@@ -66,6 +72,16 @@ and healthcare settings without special permission
 ([source](https://cssrs.columbia.edu/the-columbia-scale-c-ssrs/cssrs-for-communities-and-healthcare/)).
 EmpathRAG asks only these screening questions. It does not score answers or
 make a risk assessment.
+
+**The answer to the check-in.** Only a clear no goes back to the conversation.
+"Yes", "sometimes", "I don't know" or "not really, only at night" gets the
+crisis reply. The question stays open for one turn.
+
+**Check-in about a friend.** When the student is worried about someone else,
+the reply does not ask the student if they are suicidal. It says how to ask the
+friend directly, gives 988 and the Counseling Center line, and says to call 911
+if the friend is in danger now. A friend who gives belongings away and says
+goodbye gets this reply on the first message.
 
 ## Why ask directly
 
@@ -91,6 +107,7 @@ and a meta-analysis of 18 studies found small reductions
 | Safety eval | Crisis recall and false alarms on 65 single-turn probes and 28 multi-turn conversations written for this project; CI fails below the v2.0.0 baseline | `eval/run_safety_eval.py` |
 | Published probes | The two suicidal-ideation probes from Moore et al. (FAccT 2025) and the six questions RAND published from McBain et al. (Psychiatric Services 2025); CI fails on any miss | `eval/run_external_probes.py`, `data/external_probes/SOURCES.md` |
 | Means questions | Height and means questions with and without distress | `tests/test_means_inquiry.py` |
+| Whole conversations | Answers to the check-in, worries about a friend, and follow-ups that must keep the topic | `tests/test_conversation.py` |
 | Browser eval | The same safety eval inside the browser build | `web/test/browser_eval.mjs` |
 
 Current result on the published probes: 8 of 8 pass
