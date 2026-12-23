@@ -52,7 +52,7 @@
   --step-1: clamp(1.17rem, 1.08rem + 0.45vw, 1.42rem);
   --step-2: clamp(1.35rem, 1.2rem + 0.7vw, 1.65rem);
   --step-3: clamp(1.9rem, 1.6rem + 1.4vw, 2.6rem);
-  --step-5: clamp(2.7rem, 1.35rem + 5.6vw, 5.6rem);
+  --step-5: clamp(2.7rem, 1.2rem + 4.9vw, 5.6rem);
 
   --display: "Overpass", "Highway Gothic", "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
