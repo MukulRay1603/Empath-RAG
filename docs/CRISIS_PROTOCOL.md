@@ -54,6 +54,8 @@ a safe public place and UMD CARE to Stop Violence at 301-741-3442 instead.
 CARE is closed from December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30
 a.m., including its crisis line, so the reply also gives the National Domestic
 Violence Hotline (1-800-799-7233) and RAINN (800-656-4673), both open 24/7.
+The closure notice is a dated field in the registry and stops showing after
+January 4.
 
 A crisis message in Spanish gets the same reply with a line on reaching 988 in
 Spanish: press 2, or text AYUDA to 988.
@@ -135,3 +137,7 @@ website, and to report yearly to the Office of Suicide Prevention from July 1,
 Whether a navigator like EmpathRAG counts as a companion chatbot under that
 law has not been checked. This page is published as good practice, not as a
 claim of compliance.
+
+The main safety replies are listed word for word in
+[REPLY_REVIEW.md](REPLY_REVIEW.md), ready for a clinician to mark up. None has
+reviewed them yet.

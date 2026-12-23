@@ -384,6 +384,7 @@ button { font: inherit; }
 .colophon { padding-top: 1.5rem; padding-bottom: 2.5rem; font-size: var(--step--1); color: var(--muted); }
 .colophon p { margin: 0 0 0.6rem; max-width: 34rem; }
 .colophon strong { color: var(--ink); font-weight: 650; }
+.links a { display: inline-block; padding: 0.25rem 0; }
 .links { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
 
 /* Once a conversation starts on a phone, the masthead steps back. */

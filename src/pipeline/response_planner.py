@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Tuple
 
+from .service_graph import closure_text
 from .v2_schema import SupportRoute, _GRIEF_RE, _INTEGRITY_RE, _ROOMMATE_CONFLICT_RE
 
 
@@ -379,8 +380,8 @@ def build_response_plan(
             "ask about medical care soon: some options are time-sensitive. A forensic exam doesn't commit anyone to a police report.",
             "",
             "",
-            "If anyone is in danger now, call 911. RAINN's hotline is open 24/7 at 800-656-4673, including when CARE is closed for "
-            "winter break (December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30 a.m.).",
+            "If anyone is in danger now, call 911. RAINN's hotline is open 24/7 at 800-656-4673."
+            + _care_closure(),
             **common,
         )
 
@@ -819,6 +820,12 @@ _INTERPERSONAL_DANGER_REGEX = re.compile(
 )
 
 
+def _care_closure() -> str:
+    """A sentence saying CARE is closed, while the registry's notice is current."""
+    text = closure_text("umd_care_stop_violence")
+    return f" UMD CARE is {text[0].lower()}{text[1:]}" if text else ""
+
+
 def _is_interpersonal_danger(message: str) -> bool:
     return bool(_INTERPERSONAL_DANGER_REGEX.search(message or ""))
 
@@ -875,7 +882,9 @@ def render_crisis_response(
             "I'm really glad you told me, and I'm taking what you said seriously.\n\n"
             "- **Call [911](tel:911)** if you're not safe right now or someone might be coming to you\n"
             "- Get to a public location with other people around\n"
-            "- **UMD CARE to Stop Violence: [301-741-3442](tel:3017413442)**: confidential, can walk through next steps including safety planning. The office and this line close from December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30 a.m.\n"
+            "- **UMD CARE to Stop Violence: [301-741-3442](tel:3017413442)**: confidential, can walk through next steps including safety planning."
+            + _care_closure()
+            + "\n"
             "- **National Domestic Violence Hotline: [1-800-799-7233](tel:18007997233)**, or text START to 88788 (24/7)\n"
             "- **RAINN, for sexual assault: [800-656-4673](tel:8006564673)** (24/7)\n\n"
             "No pressure to file or report anything right now. Safety first."

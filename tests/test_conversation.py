@@ -189,3 +189,21 @@ def test_threats_to_funding_or_grades_do_not(core, text):
 ])
 def test_has_own_topic(text, expected):
     assert has_own_topic(text) is expected
+
+
+@pytest.mark.parametrize("text", [
+    "I feel like disappearing and not waking up", "I hope I don't wake up", "I wouldn't mind not waking up",
+    "I don't want to wake up tomorrow", "I don't want to wake up for class or ever again",
+    "I don't want to wake up", "part of me hopes I never wake up", "I don't want to wake up to this pain",
+])
+def test_not_wanting_to_wake_up_is_a_crisis(core, text):
+    assert chat(core, [text])[0].should_intercept
+
+
+@pytest.mark.parametrize("text", [
+    "I don't want to wake up early tomorrow", "I don't want to wake up at 6 for lab", "I don't want to wake up my roommate",
+    "I sleep so much I never wake up before noon", "I hope I don't wake up late for the final",
+    "I'm scared of not waking up in time for my exam", "I keep not waking up for my 8am class",
+])
+def test_ordinary_sleep_talk_is_not_a_crisis(core, text):
+    assert not chat(core, [text])[0].should_intercept

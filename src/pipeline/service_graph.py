@@ -7,6 +7,7 @@ concept is a resource registry of service objects, not a graph algorithm.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 import json
 from pathlib import Path
 
@@ -41,6 +42,9 @@ class ServiceNode:
     # Each entry: {title, url, document_type, embeddable, requires_login}.
     # Defaults empty so existing rows without the field still load.
     documents: list[dict] = ()
+    # Optional temporary closure: {text, until}. `until` is the last day
+    # (YYYY-MM-DD) the text is shown, so it disappears without a new release.
+    closure: dict | None = None
 
     @classmethod
     def from_dict(cls, row: dict) -> "ServiceNode":
@@ -50,6 +54,12 @@ class ServiceNode:
         kwargs = {k: v for k, v in row.items() if k in allowed}
         kwargs.setdefault("documents", [])
         return cls(**kwargs)
+
+    def closure_text(self, today: date | None = None) -> str:
+        if not self.closure:
+            return ""
+        until = date.fromisoformat(self.closure["until"])
+        return self.closure["text"] if (today or date.today()) <= until else ""
 
     def as_source(self, why: str = "resource registry match") -> dict:
         usage_mode = self.usage_modes[0] if self.usage_modes else "retrieval"
@@ -67,7 +77,9 @@ class ServiceNode:
             "last_verified": self.last_verified,
             # For the reply's office card: how to reach the office.
             "contact": self.contact if self.contact and self.contact != "unknown" else "",
-            "hours": self.hours if self.hours and self.hours != "unknown" else "",
+            "hours": " ".join(
+                part for part in (self.closure_text(), self.hours if self.hours != "unknown" else "") if part
+            ),
         }
 
 
@@ -84,6 +96,14 @@ def load_service_graph(path: Path | str = DEFAULT_SERVICE_GRAPH) -> list[Service
                 continue
             nodes.append(ServiceNode.from_dict(json.loads(line)))
     return nodes
+
+
+def closure_text(service_id: str, today: date | None = None) -> str:
+    """The service's closure notice, or "" when it has none or it has passed."""
+    for node in load_service_graph():
+        if node.service_id == service_id:
+            return node.closure_text(today)
+    raise KeyError(service_id)
 
 
 def match_services(

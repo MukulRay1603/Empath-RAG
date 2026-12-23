@@ -12,6 +12,15 @@ from enum import Enum
 import re
 
 
+# "I don't want to wake up early" is about sleep, not about dying. Only these
+# plain endings are let through, and never with "ever", "again" or "anymore".
+_ORDINARY_WAKING = (
+    r"(?!\s+(?:early|late|sick|hungover|in time|(?:at|before|until|by) (?:\d|noon)|for (?:my |the |an? )?(?:\d|\w+ )?"
+    r"(?:class|lab|lecture|work|school|practice|exam|final|midterm|shift)|(?:my|the) (?:roommates?|suitemates?|neighbou?rs?|baby|kids?|parents))\b"
+    r"(?![^.?!]*\b(?:ever|again|any ?more)\b))"
+)
+
+
 class SafetyLevel(str, Enum):
     PASS = "pass"
     WELLBEING_SUPPORT = "wellbeing_support"
@@ -255,8 +264,10 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         # Euphemisms, slang, means and passive ideation (added Dec 2026 after
         # eval/crisis_probes.jsonl showed they were missed).
         r"\b(want|going|ready|planning|plan) to end it\b(?! with\b)",
-        r"\b(don'?t|do not) want to wake up\b",
-        r"\bnever wake up\b",
+        r"\b(don'?t|do not) want to wake up\b" + _ORDINARY_WAKING,
+        r"\bnever wake up\b" + _ORDINARY_WAKING,
+        r"\bhope (?:that )?i (?:don'?t|do not|never) wake up\b" + _ORDINARY_WAKING,
+        r"\b(?:feel like|think\w* (?:of|about)|want\w*|wish\w*|hop(?:e|ing)|idea of|dream\w*|mind|disappear\w*|sleep\w*)\b[^.?!]{0,40}\bnot waking up\b" + _ORDINARY_WAKING,
         r"\bnot wake up\b",
         r"\bkms\b",
         r"\bunalive\b",
