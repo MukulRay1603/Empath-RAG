@@ -81,6 +81,10 @@ async function main() {
     copy(path.join(fonts, "files", f), path.join(DIST, "fonts", f));
   }
   copy(path.join(fonts, "LICENSE"), path.join(DIST, "fonts", "OFL.txt"));
+  // Overpass, for headings and signs: based on US highway sign lettering (39 KB).
+  const signs = path.join(NM, "@fontsource-variable", "overpass");
+  copy(path.join(signs, "files", "overpass-latin-wght-normal.woff2"), path.join(DIST, "fonts", "overpass-latin-wght-normal.woff2"));
+  copy(path.join(signs, "LICENSE"), path.join(DIST, "fonts", "OFL-overpass.txt"));
 
   for (const rel of MODEL_FILES) {
     await fetchModelFile(rel, path.join(DIST, "models", MODEL_ID, rel));

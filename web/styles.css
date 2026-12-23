@@ -1,72 +1,87 @@
-/* EmpathRAG v2. Wayfinding: campus offices are direction signs.
-   One family (Atkinson Hyperlegible Next, designed for low-vision readers),
-   one motif (the sign plate), one moment of motion (signs mount when offices
-   are suggested). The crisis strip is the only use of the signal colour. */
+/* EmpathRAG. Campus wayfinding: home is a sign with a signpost on it, the
+   conversation is a quiet page to read.
+   Overpass (US highway sign lettering) for headings and signs, Atkinson
+   Hyperlegible Next (made for low-vision readers) for everything else.
+   The crisis strip and safety replies are the only use of the signal colour.
+   Motion uses transform and opacity only, so phones stay smooth. */
 
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
   src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
+  font-weight: 200 800; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
   src: url("fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2-variations");
-  font-weight: 200 800;
-  font-style: italic;
-  font-display: swap;
+  font-weight: 200 800; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Overpass";
+  src: url("fonts/overpass-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900; font-style: normal; font-display: swap;
 }
 
 :root {
   color-scheme: light dark;
-  --paper: #f4f6f3;
+  --field: #0c4a3b;
+  --field-line: rgb(255 255 255 / 0.26);
+  --on-field: #ffffff;
+  --on-field-soft: #cfe3da;
+  --plate: #ffffff;
+  --on-plate: #0c4a3b;
+  --post: #9fb8ad;
+
+  --paper: #f2f5f4;
   --panel: #ffffff;
-  --ink: #17222c;
-  --muted: #56666e;
-  --line: #d8dfda;
-  --sign: #1d5c4d;
-  --sign-deep: #164a3e;
+  --ink: #13211d;
+  --muted: #53645e;
+  --line: #d5deda;
+  --sign: #0f5a47;
+  --sign-deep: #0a4435;
   --sign-ink: #ffffff;
-  --sign-wash: #e4eee9;
-  --signal: #e8b23a;
-  --on-signal: #17222c;
-  --student: #e2e9e4;
+  --sign-wash: #e1ece7;
+  --link: #0f5a47;
+  --signal: #f0b93a;
+  --signal-wash: #fff5da;
+  --on-signal: #1b1a12;
+  --student: #dfe9e4;
+  --picked: #ffffff;
 
-  --step--1: clamp(0.84rem, 0.81rem + 0.12vw, 0.9rem);
-  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.09rem);
-  --step-1: clamp(1.15rem, 1.08rem + 0.35vw, 1.32rem);
+  --step--1: clamp(0.86rem, 0.83rem + 0.12vw, 0.92rem);
+  --step-0: clamp(1.02rem, 0.98rem + 0.2vw, 1.12rem);
+  --step-1: clamp(1.17rem, 1.08rem + 0.45vw, 1.42rem);
   --step-2: clamp(1.35rem, 1.2rem + 0.7vw, 1.65rem);
-  --step-3: clamp(1.9rem, 1.6rem + 1.4vw, 2.5rem);
-  --step-5: clamp(2.75rem, 1.9rem + 3.4vw, 4.25rem);
+  --step-3: clamp(1.9rem, 1.6rem + 1.4vw, 2.6rem);
+  --step-5: clamp(2.7rem, 1.35rem + 5.6vw, 5.6rem);
 
-  --measure: 42rem;
-  --space: 1rem;
-  --radius: 0.5rem;
+  --display: "Overpass", "Highway Gothic", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --space: 1.1rem;
+  --radius: 0.75rem;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --plate-shape: polygon(0 0, calc(100% - 1rem) 0, 100% 50%, calc(100% - 1rem) 100%, 0 100%);
-}
-
-/* The sign's arrow is animatable: it reaches further when pointed at. */
-@property --notch {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 1rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0f1519;
-    --panel: #151e24;
-    --ink: #e5ebe7;
-    --muted: #9aaab0;
-    --line: #26323a;
-    --sign: #217060;
-    --sign-deep: #1a5c4f;
-    --sign-wash: #15282a;
-    --signal: #f0c04f;
-    --student: #1c2a2b;
+    --field: #0a3329;
+    --field-line: rgb(255 255 255 / 0.18);
+    --plate: #e3eee9;
+    --on-plate: #0a3329;
+    --post: #54786b;
+    --paper: #101715;
+    --panel: #18211e;
+    --ink: #e6ede9;
+    --muted: #a0b1aa;
+    --line: #2a3733;
+    --sign: #1c7059;
+    --sign-deep: #175c49;
+    --sign-wash: #18302a;
+    --link: #86cfb8;
+    --signal: #f2c04a;
+    --signal-wash: #2a2413;
+    --student: #20302b;
+    --picked: #3b544b;
   }
 }
 
@@ -75,422 +90,360 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
-  font-size: var(--step-0);
-  font-weight: 400;
-  line-height: 1.6;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  display: flex; flex-direction: column;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--step-0);
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+button { font: inherit; }
 
-a { color: var(--sign); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-@media (prefers-color-scheme: dark) { a { color: #7fc8b2; } }
+a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
+a[href^="tel:"] { white-space: nowrap; }
 
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 0.2rem; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-
 .skip {
-  position: absolute; left: 0.5rem; top: -3rem; z-index: 10;
+  position: absolute; left: 0.5rem; top: -4rem; z-index: 10;
   background: var(--ink); color: var(--paper); padding: 0.5rem 0.75rem;
 }
 .skip:focus { top: 0.5rem; }
 
 /* ---- Crisis strip ---------------------------------------------------- */
 
-.crisis {
-  position: sticky; top: 0; z-index: 5;
-  background: var(--signal);
-  color: var(--on-signal);
-}
+.crisis { position: sticky; top: 0; z-index: 5; background: var(--signal); color: var(--on-signal); }
 .crisis p {
-  margin: 0 auto; max-width: 72rem;
-  padding: 0.45rem var(--space);
-  font-size: var(--step--1);
-  font-weight: 650;
-  line-height: 1.35;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem;
+  margin: 0; padding: 0.4rem max(var(--space), env(safe-area-inset-right)) 0.4rem max(var(--space), env(safe-area-inset-left));
+  display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 0.9rem;
+  font-size: var(--step--1); font-weight: 600; line-height: 1.25;
 }
-.crisis-text { flex: 1 1 14rem; }
-.crisis-actions { display: flex; gap: 0.35rem; }
+.crisis-actions { display: flex; flex: none; gap: 0.35rem; }
 .crisis a {
   /* The most important tap targets in the app: at least 44 px square. */
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.7rem;
-  line-height: 1; white-space: nowrap;
-  border: 2px solid var(--on-signal); border-radius: var(--radius);
-  color: var(--on-signal); font-size: var(--step--1); font-weight: 750;
-  text-decoration: none; font-variant-numeric: tabular-nums;
-}
-.crisis a:hover { background: var(--on-signal); color: var(--signal); }
-
-/* ---- Page structure: one DOM order, two layouts ------------------------ */
-
-.rail { display: contents; }
-.masthead { order: 1; }
-.start { order: 2; }
-.stage { order: 3; flex: 1; display: flex; flex-direction: column; }
-.colophon { order: 4; }
-
-.masthead, .start, .stage > main, .composer, .colophon, .framed-note {
-  width: 100%;
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding-left: var(--space);
-  padding-right: var(--space);
-}
-
-.masthead { padding-top: 2.25rem; }
-.masthead h1 {
-  margin: 0;
-  font-size: var(--step-5);
-  font-weight: 780;
-  line-height: 0.95;
-  letter-spacing: -0.035em;
-}
-.lede {
-  margin: 0.85rem 0 0;
-  max-width: 30rem;
-  font-size: var(--step-1);
-  font-weight: 380;
-  line-height: 1.45;
-}
-
-.start { padding-top: 1.75rem; }
-.start h2 {
-  margin: 0 0 0.85rem;
-  font-size: var(--step-0);
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.stage > main { flex: 1; padding-top: 1.5rem; padding-bottom: 1rem; }
-
-/* ---- Signs ------------------------------------------------------------ */
-
-.sign {
-  --notch: 1rem;
-  --plate: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%);
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0.72rem calc(var(--notch) + 0.9rem) 0.72rem 0.95rem;
-  border: 0;
-  background: var(--sign);
-  color: var(--sign-ink);
-  font: inherit;
-  font-weight: 650;
-  letter-spacing: 0.002em;
-  text-align: left;
-  text-decoration: none;
-  clip-path: var(--plate);
-  cursor: pointer;
-  transition: background-color 180ms var(--ease), --notch 260ms var(--ease-out);
-}
-.sign:hover { background: var(--sign-deep); --notch: 1.6rem; text-decoration: none; }
-.sign:active { --notch: 1.2rem; }
-.sign:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--signal); }
-
-.starters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; justify-items: start; }
-/* Starter signs are sized to their words, like real wayfinding plates. */
-.sign--starter { width: auto; min-width: 72%; max-width: 100%; }
-
-/* ---- Conversation ----------------------------------------------------- */
-
-/* ---- Welcome: the loading sign fills as the app downloads ---------- */
-
-.welcome { display: grid; gap: 1rem; max-width: 34rem; }
-@media (max-width: 63.99rem) { .loader { display: none; } }
-body.has-chat .welcome { display: none; }
-
-.loader {
-  --p: 2%;
-  position: relative;
-  height: 3.1rem;
-  max-width: 21rem;
-  clip-path: var(--plate-shape);
-  font-weight: 650;
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--on-signal); color: #fff;
+  font-weight: 700; line-height: 1; white-space: nowrap; text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
-.loader-plate, .loader-fill {
-  position: absolute; inset: 0;
-  display: flex; align-items: center;
-  padding: 0 2rem 0 1rem;
+.crisis a:hover { background: #000; }
+.crisis a:focus-visible { outline-color: var(--on-signal); outline-offset: 2px; border-radius: 0.6rem; }
+/* Phones: the question on one line, three equal buttons under it. */
+@media (max-width: 34rem) {
+  .crisis p { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+  .crisis a { flex: 1; padding: 0 0.4rem; }
 }
-.loader-plate { background: var(--sign-wash); color: var(--sign); }
-@media (prefers-color-scheme: dark) { .loader-plate { color: #7fc8b2; } }
-.loader-fill {
+
+/* ---- Top bar --------------------------------------------------------- */
+
+.topbar {
+  display: flex; align-items: center; gap: 0.25rem 1.5rem;
+  width: 100%; max-width: 84rem; margin: 0 auto;
+  padding: 0.7rem var(--space) 0;
+}
+.brand {
+  margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.3rem;
+  letter-spacing: -0.025em; line-height: 1; padding-top: 0.2em;
+}
+.topnav, .tools { display: flex; align-items: center; gap: 0 1.4rem; font-size: var(--step--1); }
+.topnav { margin-left: auto; white-space: nowrap; }
+@media (max-width: 22rem) { .topbar { flex-wrap: wrap; } .topnav { margin-left: 0; } }
+.topnav a, .quiet { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.quiet {
+  border: 0; background: none; padding: 0; color: var(--link); cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+}
+.quiet:hover { text-decoration-thickness: 2px; }
+.quiet:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.is-home .tools { display: none; }
+
+/* ---- Home: the sign --------------------------------------------------- */
+
+.is-home { background: var(--field); color: var(--on-field); }
+.is-home a:not(.crisis a) { color: var(--on-field); }
+.is-home main { flex: 1; display: flex; }
+.is-home .log, .is-home .dock, .has-chat .hero { display: none; }
+
+.hero {
+  width: 100%; max-width: 84rem; margin: 0 auto;
+  padding: clamp(1.6rem, 5vh, 4rem) var(--space) 2rem;
+  display: grid; gap: 1.6rem;
+}
+.hero h2 {
+  margin: 0; max-width: 11ch;
+  font-family: var(--display); font-size: var(--step-5); font-weight: 750;
+  line-height: 0.98; letter-spacing: -0.035em;
+}
+.lede { margin: 1.1rem 0 0; max-width: 34rem; font-size: var(--step-1); line-height: 1.45; color: var(--on-field-soft); }
+
+/* ---- Signpost: blades on a post --------------------------------------- */
+
+.start { position: relative; padding: 0.4rem 0 0; }
+.start::before {
+  content: ""; position: absolute; left: 1.5rem; top: 0; bottom: -2.4rem; width: 0.6rem;
+  border-radius: 0.3rem 0.3rem 0 0; background: var(--post);
+}
+.starters { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; justify-items: start; }
+.starters li { max-width: 100%; }
+
+.sign {
+  --tip: 1.15rem;
+  display: block; margin: 0; border: 0;
+  padding: 0.86em calc(var(--tip) + 0.8rem) 0.64em 1rem; /* Overpass sits high in its box */
   background: var(--sign); color: var(--sign-ink);
-  clip-path: inset(0 calc(100% - var(--p)) 0 0);
-  transition: clip-path 420ms var(--ease-out);
+  font-family: var(--display); font-weight: 700; line-height: 1.2; letter-spacing: -0.008em;
+  text-align: left; text-decoration: none; cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
 }
-.loader-label { white-space: nowrap; }
-.loader.is-failed .loader-plate { background: var(--signal); color: var(--on-signal); }
+.sign:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--signal); }
+.sign--starter {
+  min-height: 3.1rem;
+  background: var(--plate); color: var(--on-plate);
+  font-size: var(--step-1);
+  transform-origin: 1.8rem 50%;
+  transition: transform 320ms var(--ease-out);
+}
+.sign--starter:active { transform: scale(0.985); }
 
-.empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--step--1);
-  max-width: 30rem;
-}
+/* ---- Message box ------------------------------------------------------ */
 
-.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem; }
-
-.turn-student {
-  justify-self: end;
-  max-width: 85%;
-  background: var(--student);
-  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
-  padding: 0.55rem 0.95rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.composer { width: 100%; }
+.field {
+  position: relative; overflow: hidden;
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 1.15rem;
+  padding: 0.35rem 0.5rem 0.5rem;
 }
-
-.turn-reply { max-width: 100%; }
-.reply-text { max-width: 38rem; }
-.turn-reply p { margin: 0 0 0.7rem; }
-.turn-reply ul { margin: 0 0 0.7rem; padding-left: 1.2rem; }
-.turn-reply li { margin-bottom: 0.3rem; }
-.turn-reply strong { font-weight: 700; }
-
-.turn-reply.is-crisis .reply-text {
-  border-left: 5px solid var(--signal);
-  padding-left: 0.95rem;
-}
-
-.pending { color: var(--muted); display: inline-flex; gap: 0.3rem; align-items: center; margin: 0; }
-.pending .dot {
-  width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; opacity: 0.35;
-}
-
-/* ---- Office cards: a sign plate over a compact directory panel ------- */
-
-.offices {
-  list-style: none; margin: 1rem 0 0; padding: 0;
-  display: grid; gap: 0.65rem;
-  max-width: 34rem;
-}
-.office { background: var(--panel); border-radius: 0 0 var(--radius) var(--radius); container-type: inline-size; }
-@container (max-width: 20rem) {
-  .office-actions .action { flex: 1 1 auto; justify-content: center; }
-}
-.office .sign { padding-top: 0.6rem; padding-bottom: 0.6rem; }
-.office-body { padding: 0.55rem 0.8rem 0.7rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
-.office-summary {
-  margin: 0 0 0.45rem;
-  font-size: var(--step--1);
-  line-height: 1.45;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.office-hours { margin: 0 0 0.5rem; font-size: var(--step--1); color: var(--muted); }
-.office-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.action {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  min-height: 2.75rem; padding: 0 0.7rem;
-  border: 1.5px solid var(--sign); border-radius: var(--radius);
-  color: var(--sign); background: transparent;
-  font-size: var(--step--1); font-weight: 650;
-  text-decoration: none; font-variant-numeric: tabular-nums;
-  transition: background-color 140ms var(--ease), color 140ms var(--ease);
-}
-.action:hover { background: var(--sign); color: var(--sign-ink); text-decoration: none; }
-@media (prefers-color-scheme: dark) { .action { color: #7fc8b2; border-color: #3f8f7a; } }
-.more-offices { max-width: 34rem; margin-top: 0.6rem; }
-.more-offices > summary {
-  display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer;
-  color: var(--sign); font-weight: 650; font-size: var(--step--1);
-}
-@media (prefers-color-scheme: dark) { .more-offices > summary { color: #7fc8b2; } }
-.more-offices .offices { margin-top: 0.3rem; }
-.office-checked { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); }
-
-/* ---- Composer --------------------------------------------------------- */
-
-.composer {
-  position: sticky; bottom: 0; z-index: 4;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  padding-top: 0.7rem;
-  padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
-}
-.about {
-  border: 0; margin: 0 0 0.35rem; padding: 0;
-  display: flex; gap: 0.25rem; align-items: center;
-  font-size: var(--step--1);
-}
-.about legend { float: left; margin-right: 0.25rem; color: var(--muted); padding: 0; }
-.about label { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 2.75rem; padding: 0 0.55rem; cursor: pointer; }
-.about input { accent-color: var(--sign); width: 1.1rem; height: 1.1rem; margin: 0; }
-
-.row { display: flex; gap: 0.5rem; align-items: stretch; }
+.field:focus-within { border-color: var(--link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 28%, transparent); }
+.is-home .field { border-color: transparent; }
+.is-home .field:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--on-field) 38%, transparent); }
 textarea {
-  flex: 1;
-  min-height: 3.2rem;
-  resize: vertical;
-  font: inherit;
-  color: var(--ink);
-  background: var(--panel);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius);
-  padding: 0.6rem 0.75rem;
-  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  display: block; width: 100%; min-height: 3.6rem; max-height: 40dvh; resize: none; field-sizing: content;
+  border: 0; background: none; color: inherit; font: inherit; line-height: 1.5;
+  padding: 0.6rem 0.65rem 0.4rem;
 }
-textarea:focus-visible { outline: none; border-color: var(--sign); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sign) 30%, transparent); }
-textarea:disabled { background: var(--student); border-color: var(--line); }
+textarea:focus-visible { outline: none; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.is-home textarea { font-size: var(--step-1); min-height: 5rem; }
 
-button { font: inherit; }
-#send {
-  border: 0; border-radius: var(--radius);
-  padding: 0 1.3rem;
-  background: var(--ink); color: var(--paper);
-  font-weight: 700; cursor: pointer;
-  transition: transform 120ms var(--ease);
+.field-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.about { border: 0; margin: 0; padding: 0.2rem; min-width: 0; display: flex; border-radius: 0.8rem; background: var(--student); font-size: var(--step--1); }
+.about label { position: relative; cursor: pointer; white-space: nowrap; }
+.about input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.about span {
+  display: flex; align-items: center; min-height: 2.5rem; padding: 0 0.9rem; border-radius: 0.65rem;
+  color: var(--muted); font-weight: 600; transition: background-color 160ms var(--ease), color 160ms var(--ease);
 }
-#send:active { transform: translateY(1px); }
+.about input:checked + span { background: var(--picked); color: var(--ink); }
+@media (max-width: 22rem) { .about span { padding: 0 0.65rem; } #send { padding: 0 1.1rem; } }
+.about input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 1px; }
+#send {
+  min-height: 2.9rem; padding: 0 1.5rem; border: 0; border-radius: 0.8rem;
+  background: var(--sign); color: var(--sign-ink); font-weight: 700; cursor: pointer;
+  transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+}
+#send:hover { background: var(--sign-deep); }
+#send:active { transform: scale(0.97); }
+#send:focus-visible { outline-color: var(--link); border-radius: 0.8rem; }
 #send:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
 
-.status { margin: 0.35rem 0 0; font-size: var(--step--1); color: var(--muted); min-height: 1.4em; }
-.status.is-warning { color: var(--ink); font-weight: 700; }
-
+/* The download shows as a thin line along the bottom edge of the box. */
 .load-progress {
-  display: block; width: 100%; height: 0.3rem; margin: 0.3rem 0 0;
-  border: 0; border-radius: 1rem; overflow: hidden;
-  background: var(--line); color: var(--sign); accent-color: var(--sign); appearance: none;
+  position: absolute; left: 0; right: 0; bottom: 0; display: block; width: 100%; height: 4px;
+  border: 0; background: var(--line); color: var(--sign); accent-color: var(--sign); appearance: none;
 }
 .load-progress::-webkit-progress-bar { background: var(--line); }
-.load-progress::-webkit-progress-value { background: var(--sign); transition: width 200ms linear; }
+.load-progress::-webkit-progress-value { background: var(--sign); transition: inline-size 200ms linear; }
 .load-progress::-moz-progress-bar { background: var(--sign); }
 .load-progress[hidden] { display: none; }
 
-.tools { display: flex; gap: 1.25rem; margin-top: 0.2rem; }
-.quiet {
-  border: 0; background: none; padding: 0.3rem 0;
-  color: var(--sign); text-decoration: underline; text-underline-offset: 0.18em;
-  cursor: pointer; font-size: var(--step--1);
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.55rem 0.7rem 0; min-height: 2rem; font-size: var(--step--1); line-height: 1.4; color: var(--muted); }
+.is-home .under { color: var(--on-field-soft); }
+.status, .loader { margin: 0; }
+.status { flex: 1 1 0; min-width: 0; }
+.has-chat .status { order: 3; flex-basis: 100%; }
+.has-chat .status:empty { display: none; }
+.has-chat .under { padding-top: 0.1rem; }
+.status.is-warning { color: var(--ink); font-weight: 700; }
+.is-home .status.is-warning { color: var(--on-field); }
+.loader { flex: none; margin-left: auto; display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; }
+.loader::before {
+  content: ""; width: 0.55rem; height: 0.55rem; margin: 0.42em 0.45rem 0 0; border-radius: 50%;
+  border: 2px solid currentColor;
 }
-@media (prefers-color-scheme: dark) { .quiet { color: #7fc8b2; } }
-.quiet:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.loader.is-ready::before { background: currentColor; }
+.loader.is-failed::before { background: var(--signal); border-color: var(--signal); }
+.has-chat .loader.is-ready { display: none; }
 
-/* ---- Colophon --------------------------------------------------------- */
+/* ---- Conversation ----------------------------------------------------- */
 
-.colophon { padding-top: 1.5rem; padding-bottom: 2.5rem; font-size: var(--step--1); color: var(--muted); }
-.colophon p { margin: 0 0 0.6rem; max-width: 34rem; }
+.has-chat main { flex: 1; width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--space); display: flex; flex-direction: column; }
+.log { flex: 1; list-style: none; margin: 0; padding: 1.2rem 0 1.5rem; display: grid; align-content: start; gap: 1.3rem; }
+/* Room for the newest message to sit at the top of the screen. */
+.log > li:last-child { min-height: calc(100dvh - 24rem); }
+.log > li { scroll-margin-top: 6.6rem; min-width: 0; }
+@media (min-width: 34.01rem) { .log > li { scroll-margin-top: 5.2rem; } }
+
+.turn-student {
+  justify-self: end; max-width: 85%;
+  background: var(--student); border-radius: 1.15rem 1.15rem 0.3rem 1.15rem;
+  padding: 0.6rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.reply-text { max-width: 40rem; }
+.reply-text > :first-child { font-size: var(--step-1); line-height: 1.45; }
+.turn-reply p { margin: 0 0 0.75rem; }
+.reply-text ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
+.reply-text li { margin-bottom: 0.4rem; }
+.turn-reply strong { font-weight: 700; }
+
+.turn-reply.is-crisis .reply-text {
+  background: var(--signal-wash); border: 2px solid var(--signal); border-radius: 1.15rem;
+  padding: 1.1rem 1.2rem 0.5rem;
+}
+.slow-note { font-weight: 600; }
+
+.pending { color: var(--muted); display: inline-flex; gap: 0.35rem; align-items: center; margin: 0; min-height: 2rem; }
+.pending .dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; opacity: 0.35; }
+
+/* ---- Offices ---------------------------------------------------------- */
+
+.turn-reply { container-type: inline-size; }
+.offices { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+@container (min-width: 36rem) {
+  .offices { grid-template-columns: 1fr 1fr; }
+  .offices > .office:first-child, .offices > .office:last-child:nth-child(even) { grid-column: 1 / -1; }
+}
+.office {
+  display: flex; flex-direction: column; align-items: flex-start;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 1.15rem;
+  padding: 1rem 1rem 0.9rem 0;
+}
+.office .sign { max-width: 100%; font-size: var(--step-0); padding-left: 1.1rem; }
+.office .sign:hover { background: var(--sign-deep); }
+.office-body { flex: 1; display: flex; flex-direction: column; width: 100%; padding: 0.8rem 0 0 1.1rem; font-size: var(--step--1); line-height: 1.5; }
+.office-body p { margin: 0 0 0.5rem; }
+.office-hours, .office-checked { color: var(--muted); }
+.office-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: auto; padding-top: 0.35rem; }
+.action {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.95rem;
+  border: 1.5px solid var(--line); border-radius: 0.8rem;
+  color: var(--link); font-weight: 650; text-decoration: none; font-variant-numeric: tabular-nums;
+  transition: background-color 160ms var(--ease);
+}
+.action:hover { background: var(--sign-wash); }
+.action[href^="tel:"]:first-child { background: var(--sign); border-color: var(--sign); color: var(--sign-ink); }
+.action[href^="tel:"]:first-child:hover { background: var(--sign-deep); }
+.action:focus-visible { outline-color: var(--link); border-radius: 0.8rem; }
+.office-body .office-checked { margin: 0.65rem 0 0; font-size: 0.8rem; overflow-wrap: anywhere; }
+.more-offices { margin-top: 0.7rem; }
+.more-offices > summary {
+  display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer;
+  color: var(--link); font-weight: 650; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.18em;
+}
+.more-offices > summary::-webkit-details-marker { display: none; }
+.more-offices .offices { margin-top: 0.3rem; }
+
+.dock {
+  position: sticky; bottom: 0; z-index: 4;
+  background: var(--paper);
+  padding: 0.3rem 0 calc(0.3rem + env(safe-area-inset-bottom));
+}
+
+/* ---- Footer ----------------------------------------------------------- */
+
+.colophon {
+  width: 100%; max-width: 84rem; margin: 0 auto; padding: 1rem var(--space) 1.4rem;
+  font-size: var(--step--1); line-height: 1.5; color: var(--muted);
+}
+.is-home .colophon { color: var(--on-field-soft); position: relative; background: var(--field); }
+.is-home .colophon strong { color: var(--on-field); }
+.has-chat .colophon { max-width: 48rem; }
+.colophon p { margin: 0 0 0.35rem; }
 .colophon strong { color: var(--ink); font-weight: 650; }
-.links a { display: inline-block; padding: 0.25rem 0; }
-.links { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
 
-/* Once a conversation starts on a phone, the masthead steps back. */
-body.has-chat .masthead { padding-top: 1rem; }
-body.has-chat .masthead h1 { font-size: var(--step-3); }
-body.has-chat .lede, body.has-chat .start { display: none; }
+/* ---- Wide screens ----------------------------------------------------- */
 
-/* ---- Desktop: a directory rail beside the conversation ---------------- */
-
-@media (min-width: 64rem) {
-  :root { --space: 2rem; }
-  body {
-    display: grid;
-    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+@media (min-width: 60rem) {
+  :root { --space: 3rem; }
+  .topbar { padding-top: 1.1rem; }
+  .is-home .hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    column-gap: clamp(3rem, 7vw, 7rem); row-gap: 2.2rem; padding-top: 1rem;
   }
-  .crisis { grid-column: 1 / -1; }
-  .crisis p { max-width: none; }
-  .rail {
-    display: flex; flex-direction: column;
-    position: sticky; top: 3.3rem; align-self: start;
-    height: calc(100dvh - 3.3rem); overflow-y: auto;
-    border-right: 1px solid var(--line);
-    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  .hero-text, .composer-home { grid-column: 1; }
+  .hero-text { align-self: end; }
+  .start { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; display: grid; align-content: center; padding: 2rem 0; }
+  /* The post stands in the middle and the blades point both ways. */
+  .start::before { left: calc(50% - 0.5rem); width: 1rem; top: 0; bottom: -8rem; border-radius: 0.5rem 0.5rem 0 0; }
+  .starters { gap: 1.15rem; justify-items: stretch; }
+  .sign--starter { width: 88%; min-height: 4.1rem; --tip: 1.7rem; transform-origin: 50% 50%; }
+  .starters li:nth-child(odd) .sign { margin-left: 12%; padding-left: 1.5rem; }
+  .starters li:nth-child(even) .sign {
+    padding-left: calc(var(--tip) + 0.8rem); padding-right: 1.5rem;
+    clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%);
   }
-  .masthead, .start, .colophon { max-width: none; margin: 0; }
-  .masthead { padding-top: 3rem; }
-  .colophon { margin-top: auto; }
-  .stage { min-height: calc(100dvh - 3.3rem); }
-  /* The loading sign carries progress here; phones use the thin bar by
-     the message box, which stays in view. */
-  .load-progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .stage > main, .composer { max-width: 46rem; }
-  .stage > main { padding-top: 3rem; }
-  /* The rail keeps its masthead and signs during a conversation. */
-  body.has-chat .masthead { padding-top: 3rem; }
-  body.has-chat .masthead h1 { font-size: var(--step-5); }
-  body.has-chat .lede, body.has-chat .start { display: block; }
+  .colophon { display: flex; justify-content: space-between; gap: 3rem; }
+  .is-home .colophon { border-top: 1px solid var(--field-line); max-width: none; padding-left: max(var(--space), calc((100vw - 84rem) / 2 + var(--space))); padding-right: max(var(--space), calc((100vw - 84rem) / 2 + var(--space))); }
+  .colophon p { max-width: 38rem; margin: 0; }
+  .has-chat .colophon { display: block; }
+}
+@media (hover: hover) {
+  .sign--starter:hover { transform: translateX(0.5rem); }
+}
+@media (hover: hover) and (min-width: 60rem) {
+  .starters li:nth-child(even) .sign:hover { transform: translateX(-0.5rem); }
 }
 
-/* ---- Motion: one moment. Signs mount, left to right, in sequence. ----- */
+/* ---- Motion ----------------------------------------------------------- */
 
+/* No view transitions: they ignore taps while running, and the crisis links
+   must always work. */
 @media (prefers-reduced-motion: no-preference) {
-  .sign--starter, .turn-reply.is-new .offices .sign {
-    animation: mount 520ms var(--ease) both;
-  }
-  .starters li:nth-child(2) .sign, .offices li:nth-child(2) .sign { animation-delay: 70ms; }
-  .starters li:nth-child(3) .sign, .offices li:nth-child(3) .sign { animation-delay: 140ms; }
-  .starters li:nth-child(4) .sign, .offices li:nth-child(4) .sign { animation-delay: 210ms; }
-  .turn-reply.is-new .office-body { animation: settle 420ms 180ms var(--ease) both; }
-  .turn-reply.is-new .reply-text, .turn-student { animation: settle 280ms var(--ease) both; }
+  /* Once, on arrival: the blades swing out from the post. */
+  .is-home .sign--starter { animation: swing 620ms var(--ease-out) backwards; }
+  .starters li:nth-child(2) .sign { animation-delay: 80ms; }
+  .starters li:nth-child(3) .sign { animation-delay: 160ms; }
+  .starters li:nth-child(4) .sign { animation-delay: 240ms; }
+
+  .turn-student, .turn-reply.is-new .reply-text { animation: settle 300ms var(--ease) backwards; }
+  .turn-reply.is-new .office { animation: settle 360ms 90ms var(--ease) backwards; }
+  .turn-reply.is-new .office:nth-child(n + 2) { animation-delay: 160ms; }
   .pending .dot { animation: breathe 1.2s ease-in-out infinite; }
-  .pending .dot:nth-child(2) { animation-delay: 0.15s; }
-  .pending .dot:nth-child(3) { animation-delay: 0.3s; }
+  .pending .dot:nth-child(3) { animation-delay: 0.15s; }
+  .pending .dot:nth-child(4) { animation-delay: 0.3s; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* While downloading, a sheen travels the filled part of the sign. */
-  .loader:not(.is-ready):not(.is-failed) .loader-fill::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
-    background-size: 220% 100%;
-    animation: sheen 1.6s linear infinite;
-  }
-  /* When ready, the arrow reaches out once. */
-  .loader.is-ready { animation: arrive 700ms var(--ease-out) both; }
-
-  /* Moving between the app and the research pages: a short cross-fade,
-     with the name and crisis strip held in place. */
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; }
 }
-.crisis { view-transition-name: crisis; }
-.masthead h1, .doc-home { view-transition-name: brand; }
-
-@keyframes sheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-@keyframes arrive {
-  0% { clip-path: var(--plate-shape); }
-  45% { clip-path: polygon(0 0, calc(100% - 1rem) 0, calc(100% + 0.6rem) 50%, calc(100% - 1rem) 100%, 0 100%); transform: translateX(0.35rem); }
-  100% { clip-path: var(--plate-shape); transform: none; }
-}
-
-@keyframes mount {
-  from { clip-path: polygon(0 0, 0 0, 0 50%, 0 100%, 0 100%); }
-  to { clip-path: var(--plate); }
-}
-@keyframes settle {
-  from { opacity: 0; transform: translateY(0.35rem); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes breathe {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.9; }
-}
+@keyframes swing { from { opacity: 0; transform: perspective(60rem) rotateY(70deg); } }
+@keyframes settle { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes breathe { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
 
 @media (forced-colors: active) {
-  .sign { border: 2px solid CanvasText; clip-path: none; animation: none; }
-  .crisis a, .action { border-color: CanvasText; }
+  .sign { border: 2px solid CanvasText; clip-path: none; }
+  .crisis a, .action, .field { border: 1px solid CanvasText; }
+  .about input:checked + span { outline: 2px solid Highlight; }
 }
 
 @media print {
-  .crisis, .composer, .skip { position: static; }
-  .composer, .start { display: none; }
+  .crisis, .dock, .skip { position: static; }
+  .composer, .start, .topbar { display: none; }
 }
 
 /* Framed by another site (frame-guard.js): only the crisis strip and a link out. */
 .framed-note { display: none; }
 .is-framed body > :not(.crisis):not(.framed-note) { display: none; }
-.is-framed body { display: block; }
-.is-framed .framed-note { display: block; padding-top: 2rem; font-size: var(--step-1); }
+.is-framed body { display: block; background: var(--paper); color: var(--ink); }
+.is-framed .framed-note { display: block; max-width: 42rem; margin: 0 auto; padding: 2rem var(--space); font-size: var(--step-1); }
+.is-framed .framed-note a { color: var(--link); }

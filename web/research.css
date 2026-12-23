@@ -9,7 +9,7 @@ body.doc-page { display: block; }
   padding: 1rem var(--space);
   border-bottom: 1px solid var(--line);
 }
-.doc-home { font-weight: 780; font-size: var(--step-1); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.doc-home { font-family: var(--display); padding-top: 0.2em; font-weight: 800; font-size: var(--step-1); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
 .doc-section { color: var(--muted); font-weight: 600; text-decoration: none; }
 .doc-section:hover, .doc-home:hover { text-decoration: underline; }
 .doc-open {
@@ -24,7 +24,7 @@ body.doc-page { display: block; }
 /* ---- Index ---- */
 
 .doc-index { max-width: 52rem; margin: 0 auto; padding: 3rem var(--space) 4rem; }
-.doc-index h1 { margin: 0; font-size: var(--step-3); font-weight: 780; line-height: 1.05; letter-spacing: -0.03em; max-width: 20ch; }
+.doc-index h1 { margin: 0; font-family: var(--display); font-size: var(--step-3); font-weight: 780; line-height: 1.05; letter-spacing: -0.03em; max-width: 20ch; }
 .doc-lede { margin: 1rem 0 2.25rem; max-width: 36rem; font-size: var(--step-1); font-weight: 380; line-height: 1.45; color: var(--muted); }
 .doc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
 .doc-card a {
@@ -64,8 +64,8 @@ body.doc-page { display: block; }
 .prose { max-width: 52rem; font-size: 1.0625rem; line-height: 1.7; }
 /* Text keeps a reading measure; tables and code may run wider. */
 .prose > :not(.table-wrap):not(pre) { max-width: 42rem; }
-.prose h1 { margin: 0 0 1.5rem; font-size: var(--step-3); font-weight: 780; line-height: 1.08; letter-spacing: -0.03em; }
-.prose h2 { margin: 2.6rem 0 0.8rem; font-size: var(--step-2); font-weight: 720; line-height: 1.2; letter-spacing: -0.015em; scroll-margin-top: 4.5rem; }
+.prose h1 { margin: 0 0 1.5rem; font-family: var(--display); font-size: var(--step-3); font-weight: 780; line-height: 1.08; letter-spacing: -0.03em; }
+.prose h2 { margin: 2.6rem 0 0.8rem; font-family: var(--display); font-size: var(--step-2); font-weight: 720; line-height: 1.2; letter-spacing: -0.015em; scroll-margin-top: 4.5rem; }
 .prose h3 { margin: 2rem 0 0.6rem; font-size: var(--step-1); font-weight: 700; line-height: 1.3; scroll-margin-top: 4.5rem; }
 .prose h4 { margin: 1.5rem 0 0.4rem; font-size: var(--step-0); font-weight: 700; scroll-margin-top: 4.5rem; }
 .prose h2, .prose h3, .prose h4 { position: relative; }

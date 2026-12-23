@@ -9,11 +9,13 @@ const send = $("send");
 const statusEl = $("status");
 const saveBtn = $("save");
 const resetBtn = $("reset");
-const start = $("start");
 const loadBar = $("load-progress");
 const loader = $("loader");
-const loaderLabels = [$("loader-label"), $("loader-label-on")];
-const welcome = $("welcome");
+const loaderLabel = $("loader-label");
+const composerHome = $("composer-home");
+const dock = $("dock");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const touch = matchMedia("(pointer: coarse)");
 
 // frame-guard.js marks the page when another site frames it: show the crisis
 // strip and a link out, and do not start the engine.
@@ -38,9 +40,8 @@ const plan = []; // { action, sources } per reply, for "Save my plan"
 // Messages sent before the engine is ready wait here, then go in order.
 const queued = [];
 
-function setLoader(percent, label) {
-  loader.style.setProperty("--p", `${percent}%`);
-  if (label) for (const el of loaderLabels) el.textContent = label;
+function setLoader(label) {
+  if (label) loaderLabel.textContent = label;
 }
 
 function newSessionId() {
@@ -69,14 +70,14 @@ worker.onmessage = (event) => {
     if (msg.total > 0) {
       const pct = Math.min(99, Math.floor((100 * msg.loaded) / msg.total));
       loadBar.value = pct;
-      setLoader(pct, `Getting ready ${pct}%`);
+      setLoader(`Getting ready ${pct}%`);
     }
   } else if (msg.type === "ready") {
     ready = true;
     clearTimeout(slowNote);
     armWatchdog();
     loadBar.hidden = true;
-    setLoader(100, "Ready");
+    setLoader("Ready");
     loader.classList.add("is-ready");
     resetBtn.disabled = false;
     for (const q of queued.splice(0)) worker.postMessage(q);
@@ -135,7 +136,7 @@ function failApp() {
   worker.terminate();
   loadBar.hidden = true;
   loader.classList.add("is-failed");
-  setLoader(0, "Could not start");
+  setLoader("Could not start");
   queued.length = 0;
   for (const slot of pending.values()) renderOffline(slot);
   pending.clear();
@@ -329,6 +330,31 @@ function renderOffices(sources) {
   return list.children.length ? list : null;
 }
 
+// Put the student's message at the top, so a long reply is read from its
+// first line and not from its last.
+function showTurn(reply) {
+  if (!reply.isConnected) return;
+  const top = reply.previousElementSibling || reply;
+  top.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+}
+
+// Home and conversation are two layouts of one page. The message box is the
+// same element in both, so what is typed is never lost, and it glides from one
+// place to the other. Not a view transition: those ignore taps while they run,
+// and the 988 buttons must always work.
+function setLayout(chatting) {
+  if (document.body.classList.contains("has-chat") === chatting) return;
+  const before = form.getBoundingClientRect().top;
+  document.body.classList.toggle("has-chat", chatting);
+  document.body.classList.toggle("is-home", !chatting);
+  (chatting ? dock : composerHome).append(form);
+  window.scrollTo(0, 0);
+  if (!touch.matches) input.focus({ preventScroll: true });
+  if (calm.matches || !form.animate) return;
+  const shift = before - form.getBoundingClientRect().top;
+  form.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+}
+
 function addStudentTurn(text) {
   const li = document.createElement("li");
   li.className = "turn-student";
@@ -350,7 +376,6 @@ function addStudentTurn(text) {
   }
   reply.append(p);
   log.append(reply);
-  reply.scrollIntoView({ block: "nearest", behavior: "smooth" });
   return reply;
 }
 
@@ -383,7 +408,7 @@ function renderReply(slot, result) {
   }
   plan.push({ action: result.action, sources: showSigns ? result.sources : [] });
   saveBtn.disabled = false;
-  slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  showTurn(slot);
 }
 
 function renderSlowNote() {
@@ -407,11 +432,12 @@ function renderFailure(slot) {
 function submit(text) {
   text = text.trim();
   if (!text) return;
-  start.hidden = true;
-  document.body.classList.add("has-chat");
   turnIndex += 1;
   const id = `${sessionId}-${turnIndex}`;
-  pending.set(id, addStudentTurn(text));
+  const slot = addStudentTurn(text);
+  pending.set(id, slot);
+  if (document.body.classList.contains("has-chat")) showTurn(slot);
+  else setLayout(true);
   waiting += 1;
   const audienceMode = form.elements.about.value;
   const msg = { type: "turn", id, text, sessionId, audienceMode, turnIndex };
@@ -436,7 +462,9 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   submit(input.value);
   input.value = "";
-  input.focus();
+  // On a phone the keyboard would cover the reply, so let it close.
+  if (touch.matches) input.blur();
+  else input.focus({ preventScroll: true });
 });
 
 input.addEventListener("keydown", (e) => {
@@ -451,7 +479,6 @@ for (const btn of document.querySelectorAll(".sign--starter")) {
     // One tap: the sign is the message.
     if (btn.dataset.friend) form.elements.about.value = "helping_friend";
     submit(btn.dataset.text);
-    input.focus({ preventScroll: true });
   });
 }
 
@@ -464,10 +491,9 @@ resetBtn.addEventListener("click", () => {
   queued.length = 0;
   // A reply still on its way belongs to the old conversation.
   pending.clear();
-  start.hidden = false;
-  document.body.classList.remove("has-chat");
+  form.elements.about.value = "student";
   saveBtn.disabled = true;
-  input.focus();
+  setLayout(false);
 });
 
 // "Save my plan" writes a Markdown file on this device. It holds the
