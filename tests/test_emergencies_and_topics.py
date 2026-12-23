@@ -6,7 +6,7 @@ import pytest
 
 os.environ.setdefault("EMPATHRAG_OPS_LOG", "0")
 
-from src.pipeline.conversation import emergency_kind  # noqa: E402
+from src.pipeline.conversation import emergency_kind, shows_own_warning_sign  # noqa: E402
 from src.pipeline.core import EmpathRAGCore  # noqa: E402
 from src.pipeline.everyday_topics import TOPICS, find_topic  # noqa: E402
 from src.pipeline.service_graph import load_service_graph  # noqa: E402
@@ -82,7 +82,7 @@ def test_figures_of_speech_do_not_intercept(core, text):
 
 
 @pytest.mark.parametrize("text", [
-    "I almost jumped out of my skin when the fire alarm went off", "I'm moving and giving my old clothes away", "the reading load is a burden on everyone", "I gave my things to the movers",
+    "I'm moving and giving my old clothes away", "the reading load is a burden on everyone", "I gave my things to the movers",
 ])
 def test_warning_sign_lookalikes_get_no_checkin(core, text):
     result = chat(core, text)[0]
@@ -142,6 +142,11 @@ def test_panic_attack_gets_help_first(core):
 def test_small_talk_is_not_a_checkin(core, text):
     result = chat(core, text)[0]
     assert not result.risk_checkin and result.conversation_stage == "clarify"
+
+
+def test_near_attempt_wording_skips_figures_of_speech():
+    assert shows_own_warning_sign("I almost jumped yesterday")
+    assert not shows_own_warning_sign("I almost jumped out of my skin when the fire alarm went off")
 
 
 def test_every_topic_office_is_in_the_registry():

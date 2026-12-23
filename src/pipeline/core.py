@@ -678,6 +678,14 @@ class EmpathRAGCore:
                     checkin_about = kind
                 elif kind == "friend" and not convo.about_self(message):
                     checkin_about = "friend"
+                # Remember the practical problem, so a "no" goes back to it.
+                topic = find_topic(message)
+                if topic:
+                    route_label = topic.route
+                    route_alternative = ""
+                    topic_message = message
+                    self.session_last_specific_route[session_id] = route_label
+                    self.session_topic_message[session_id] = message
         elif not should_intercept and not campus_walk:
             everyday = find_topic(message)
         if everyday:

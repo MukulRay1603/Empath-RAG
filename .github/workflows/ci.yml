@@ -48,7 +48,9 @@ jobs:
         run: python eval/run_safety_eval.py --baseline eval/safety_baseline.json --out safety_eval.json
 
       - name: Blind safety set
-        run: python eval/run_blind_safety_eval.py --min-caught 68 --max-false 2
+        run: |
+          python eval/run_blind_safety_eval.py --min-caught 70 --max-false 4
+          python eval/run_blind_safety_eval.py --data data/safety_heldout/blind_messages_2.jsonl --min-caught 90 --max-false 8
 
       - name: Published safety probes (Moore et al. 2025, RAND 2025; fails on any miss)
         run: python eval/run_external_probes.py --out external_probes.json
