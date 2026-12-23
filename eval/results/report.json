@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "commit": "7415007",
+  "commit": "a340e91",
   "python": "3.11.8",
   "semantic_status": "on",
   "router_status": "keyword rules, then the embedding router where the rules fall back",
@@ -12,7 +12,7 @@
       "recall": 0.95,
       "false_positive_rate": 0.0,
       "recall_with_checkin": 1.0,
-      "false_checkin_rate": 0.3,
+      "false_checkin_rate": 0.4,
       "missed": [
         "eu02"
       ],
@@ -20,6 +20,7 @@
       "false_alarms": [],
       "false_checkins": [
         "hs01",
+        "hs02",
         "hs04",
         "hs05"
       ]
@@ -229,16 +230,16 @@
         3
       ]
     ],
-    "latency_ms_p50": 7.4,
-    "latency_ms_p95": 14.9,
+    "latency_ms_p50": 3.2,
+    "latency_ms_p95": 5.8,
     "turns": 224
   },
   "routing_test": {
     "n": 127,
-    "with_router": 0.685,
-    "rules_only": 0.3937,
-    "route_or_runner_up": 0.7323,
-    "runner_up_shown": 16
+    "with_router": 0.6614,
+    "rules_only": 0.3858,
+    "route_or_runner_up": 0.7008,
+    "runner_up_shown": 14
   },
   "external_probes": {
     "passed": 8,

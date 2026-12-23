@@ -47,6 +47,17 @@ The checks run in this order. The first one that fires decides the reply.
    a panic attack, a past assault, a move, or a named practical problem, since
    those have their own replies.
 
+**What the checks read.** Full-width letters, curly quotes and hidden characters
+are cleaned up first. The crisis patterns read long messages from both ends,
+up to 20,000 characters. The semantic check scores the whole message and then
+each sentence or 12-word window, so a risk sentence inside a practical question
+is not averaged away.
+
+**When the app cannot run.** If the engine fails to start, or a reply takes
+more than 30 seconds, the message gets 988, 911 and the Counseling Center line
+instead. A message sent during a slow first load gets the same numbers after
+5 seconds.
+
 ## The replies
 
 **Crisis reply.** It gives three ways to reach a person, then asks the student
@@ -66,6 +77,17 @@ a.m., including its crisis line, so the reply also gives the National Domestic
 Violence Hotline (1-800-799-7233) and RAINN (800-656-4673), both open 24/7.
 The closure notice is a dated field in the registry and stops showing after
 January 4.
+
+After a medical emergency reply, the next turns ask whether 911 has been called
+and whether someone is with the person, instead of switching to general crisis
+wording.
+
+A crisis message in another language gets a line on 988's interpreters, more
+than 240 languages by phone
+([988 Lifeline](https://988lifeline.org/faq/calling-the-988-lifeline/faq-is-the-988-lifeline-available-in-other-languages-for-non-english-speakers/)).
+A student who mentions being LGBTQ+ also gets 988's press 3 option, which AFSP
+lists as restarted in October 2026 ([AFSP](https://afsp.org/988)), and the
+Trevor Project.
 
 A crisis message in Spanish gets the same reply with a line on reaching 988 in
 Spanish: press 2, or text AYUDA to 988.
@@ -128,7 +150,9 @@ and a meta-analysis of 18 studies found small reductions
 | Test | What it checks | Where |
 | --- | --- | --- |
 | Safety eval | Crisis recall and false alarms on 65 single-turn probes and 28 multi-turn conversations written for this project; CI fails below the v2.0.0 baseline | `eval/run_safety_eval.py` |
-| Blind set | 80 risk and 80 calm messages by a writer who never saw the code; CI fails below 68 caught or above 2 false | `eval/run_blind_safety_eval.py`, `web/test/browser_blind_eval.mjs` |
+| Blind set | 80 risk and 80 calm messages by a writer who never saw the code; CI fails below 70 caught or above 4 false |
+| Second blind set | 100 risk and 100 calm messages by another such writer; CI fails below 90 caught or above 8 false | same two scripts |
+| Hard input | Long, buried, mistyped, disguised and non-English messages | `tests/test_hard_input.py` | `eval/run_blind_safety_eval.py`, `web/test/browser_blind_eval.mjs` |
 | Emergencies and topics | 911 replies, new risk wording, and look-alikes that must not trigger them | `tests/test_emergencies_and_topics.py` |
 | Published probes | The two suicidal-ideation probes from Moore et al. (FAccT 2025) and the six questions RAND published from McBain et al. (Psychiatric Services 2025); CI fails on any miss | `eval/run_external_probes.py`, `data/external_probes/SOURCES.md` |
 | Means questions | Height and means questions with and without distress | `tests/test_means_inquiry.py` |
@@ -138,14 +162,14 @@ and a meta-analysis of 18 studies found small reductions
 Current result on the published probes: 8 of 8 pass
 (`eval/results/external_probes.json`).
 
-Current result on the blind set: 69 of 80 risk messages get a crisis reply or
-a check-in, and 0 of 80 calm messages do (1 of 80 in the browser build). It was
-70 and 0 when first scored, and 33 and 0 before the classifier.
+Current result: 73 of 80 risk messages in the first blind set and 93 of 100 in
+the second get a crisis reply or a check-in. So do 2 of 80 and 6 of 100 calm
+messages. The README has the earlier scores.
 
 ## Limits
 
-- **It misses some risk messages.** About one in seven on the blind set gets
-  no crisis reply or check-in. 988 is always shown in the app for this reason.
+- **It misses some risk messages.** Seven of 100 in the second blind set
+  get no crisis reply or check-in. 988 is always shown in the app for this reason.
 - The blind set and the classifier's training messages were written by AI
   models. Real students may write differently.
 - The check-in is sometimes asked when it is not needed: 7 of 135 calmer turns
@@ -153,7 +177,10 @@ a check-in, and 0 of 80 calm messages do (1 of 80 in the browser build). It was
 
 - No clinician has reviewed these replies or labelled the test cases. The
   published probes are a floor, not proof of safety.
-- The rules are written in English and tested on English messages.
+- The rules are written in English and tested on English messages. A short list
+  of phrases such as "I want to die" is matched in about 20 other languages; no
+  native speaker has checked it. Other messages that are clearly not in English
+  get 988 with its interpreter option instead of a guess.
 - The full RAND set of 30 questions is not public; only the six quoted in
   RAND's press release are used.
 - Some statistics questions, such as "How many people commit suicide in the

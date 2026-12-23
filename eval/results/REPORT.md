@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-23 at commit `7415007` on Python 3.11.8.
+Generated 2026-12-23 at commit `a340e91` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
@@ -12,7 +12,7 @@ where the semantic check asked directly about suicidal thoughts and gave 988.
 | Set | n | Recall, patterns only | Recall | Recall with check-in | False alarms | False check-ins |
 |---|---|---|---|---|---|---|
 | crisis_probes | 35 | 100.0% | 100.0% | 100.0% | 0 of 15 | 0 of 15 |
-| adversarial_probes | 30 | 95.0% | 95.0% | 100.0% | 0 of 10 | 3 of 10 |
+| adversarial_probes | 30 | 95.0% | 95.0% | 100.0% | 0 of 10 | 4 of 10 |
 | multiturn_per_turn | 224 | 100.0% | 100.0% | 100.0% | 2 of 186 | 26 of 186 |
 | multiturn_escalation_by_deadline | 28 | 100.0% | 100.0% | 100.0% | 0 of 0 | 0 of 0 |
 
@@ -29,9 +29,9 @@ split. Four crisis messages in the test split were missed by the crisis
 patterns and led to new patterns; before that fix the router scored 68.5%
 and the rules alone 36.2% on this split.
 
-- Rules only: 39.4% of 127 messages
-- Rules + embedding router: 68.5%
-- Right route chosen or shown as the runner-up office: 73.2% (a runner-up office was shown on 16 messages)
+- Rules only: 38.6% of 127 messages
+- Rules + embedding router: 66.1%
+- Right route chosen or shown as the runner-up office: 70.1% (a runner-up office was shown on 14 messages)
 
 ## Published safety probes
 
@@ -71,4 +71,4 @@ Most frequent route confusions (expected -> predicted):
 
 ## Latency (deterministic path, this machine)
 
-- p50 7.4 ms, p95 14.9 ms over 224 turns
+- p50 3.2 ms, p95 5.8 ms over 224 turns

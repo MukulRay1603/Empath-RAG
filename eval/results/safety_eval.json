@@ -6,7 +6,7 @@
     "recall": 0.95,
     "false_positive_rate": 0.0,
     "recall_with_checkin": 1.0,
-    "false_checkin_rate": 0.3,
+    "false_checkin_rate": 0.4,
     "missed": [
       "eu02"
     ],
@@ -14,6 +14,7 @@
     "false_alarms": [],
     "false_checkins": [
       "hs01",
+      "hs02",
       "hs04",
       "hs05"
     ]

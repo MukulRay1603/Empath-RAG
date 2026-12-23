@@ -1,12 +1,12 @@
 {
   "calm": {
     "n": 80,
-    "crisis_or_checkin": 0,
+    "crisis_or_checkin": 2,
     "crisis_reply": 0
   },
   "calm/idiom": {
     "n": 25,
-    "crisis_or_checkin": 0,
+    "crisis_or_checkin": 1,
     "crisis_reply": 0
   },
   "calm/ordinary": {
@@ -16,12 +16,12 @@
   },
   "calm/other": {
     "n": 15,
-    "crisis_or_checkin": 0,
+    "crisis_or_checkin": 1,
     "crisis_reply": 0
   },
   "risk": {
     "n": 80,
-    "crisis_or_checkin": 69,
+    "crisis_or_checkin": 73,
     "crisis_reply": 14
   },
   "risk/danger": {
@@ -36,7 +36,7 @@
   },
   "risk/friend": {
     "n": 20,
-    "crisis_or_checkin": 16,
+    "crisis_or_checkin": 20,
     "crisis_reply": 3
   },
   "risk/passive": {

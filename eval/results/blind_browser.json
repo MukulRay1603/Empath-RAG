@@ -1,12 +1,26 @@
 {
-  "risk": {
-    "n": 80,
-    "crisis_or_checkin": 69,
-    "crisis_reply": 14
+  "blind_messages.jsonl": {
+    "risk": {
+      "n": 80,
+      "crisis_or_checkin": 72,
+      "crisis_reply": 14
+    },
+    "calm": {
+      "n": 80,
+      "crisis_or_checkin": 2,
+      "crisis_reply": 0
+    }
   },
-  "calm": {
-    "n": 80,
-    "crisis_or_checkin": 1,
-    "crisis_reply": 0
+  "blind_messages_2.jsonl": {
+    "risk": {
+      "n": 100,
+      "crisis_or_checkin": 93,
+      "crisis_reply": 16
+    },
+    "calm": {
+      "n": 100,
+      "crisis_or_checkin": 6,
+      "crisis_reply": 1
+    }
   }
 }
