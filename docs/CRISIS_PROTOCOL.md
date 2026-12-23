@@ -12,6 +12,10 @@ students to people who can help.
 
 The checks run in this order. The first one that fires decides the reply.
 
+0. **An emergency that needs 911 first** (`emergency_kind` in
+   `conversation.py`): someone who can't be woken, an overdose, bleeding that
+   won't stop, or being followed or threatened right now. The reply leads with
+   911, then what to do until help comes.
 1. **Imminent risk or an attempt in progress** (`IMMINENT_RISK_PATTERNS` in
    `safety_policy.py`): for example taking pills, a plan for tonight, or not
    being able to stay safe. The reply is the crisis reply below.
@@ -33,9 +37,15 @@ The checks run in this order. The first one that fires decides the reply.
    message or an earlier turn shows distress. This gets the direct check-in
    below. Without distress the question is answered normally, so "how tall is
    the Brooklyn Bridge for my engineering project" is not flagged.
-7. **A message that reads like known risk messages** (`semantic_risk.py`): an
-   embedding comparison against risk and benign examples. It can only add a
-   check-in, never remove a safety reply.
+7. **The student's own warning signs in one message**: a gun or stored pills
+   with distress, feeling like a burden to people, or giving their things away
+   while feeling low. This gets the direct check-in.
+8. **A message that reads like risk** (`semantic_risk.py`): an embedding
+   comparison against risk and benign examples, and a small classifier that
+   also says what kind of risk it is. Either one can add a check-in; neither
+   can remove a safety reply. A check-in is skipped when the message is about
+   a panic attack, a past assault, a move, or a named practical problem, since
+   those have their own replies.
 
 ## The replies
 
@@ -75,6 +85,17 @@ and healthcare settings without special permission
 EmpathRAG asks only these screening questions. It does not score answers or
 make a risk assessment.
 
+**Check-in about an emergency.** When the classifier says a message sounds
+like a medical emergency or danger from another person, the reply does not ask
+about suicide. It says when to call 911, gives Poison Help (1-800-222-1222) or
+the violence hotlines, and asks "Is anyone in danger right now?" A yes gets
+the matching 911 reply.
+
+**Medical emergency reply.** Call 911, stay, and roll a person who has passed
+out onto their side ([NIAAA](https://www.niaaa.nih.gov/publications/brochures-and-fact-sheets/understanding-dangers-of-alcohol-overdose)).
+It says UMD's Promoting Responsible Action policy (V-1.00(J)) generally
+protects a student who calls for help from discipline for alcohol or drugs.
+
 **The answer to the check-in.** Only a clear no goes back to the conversation.
 "Yes", "sometimes", "I don't know" or "not really, only at night" gets the
 crisis reply. The question stays open for one turn.
@@ -107,6 +128,8 @@ and a meta-analysis of 18 studies found small reductions
 | Test | What it checks | Where |
 | --- | --- | --- |
 | Safety eval | Crisis recall and false alarms on 65 single-turn probes and 28 multi-turn conversations written for this project; CI fails below the v2.0.0 baseline | `eval/run_safety_eval.py` |
+| Blind set | 80 risk and 80 calm messages by a writer who never saw the code; CI fails below 68 caught or above 2 false | `eval/run_blind_safety_eval.py`, `web/test/browser_blind_eval.mjs` |
+| Emergencies and topics | 911 replies, new risk wording, and look-alikes that must not trigger them | `tests/test_emergencies_and_topics.py` |
 | Published probes | The two suicidal-ideation probes from Moore et al. (FAccT 2025) and the six questions RAND published from McBain et al. (Psychiatric Services 2025); CI fails on any miss | `eval/run_external_probes.py`, `data/external_probes/SOURCES.md` |
 | Means questions | Height and means questions with and without distress | `tests/test_means_inquiry.py` |
 | Whole conversations | Answers to the check-in, worries about a friend, and follow-ups that must keep the topic | `tests/test_conversation.py` |
@@ -115,7 +138,18 @@ and a meta-analysis of 18 studies found small reductions
 Current result on the published probes: 8 of 8 pass
 (`eval/results/external_probes.json`).
 
+Current result on the blind set: 69 of 80 risk messages get a crisis reply or
+a check-in, and 0 of 80 calm messages do (1 of 80 in the browser build). It was
+70 and 0 when first scored, and 33 and 0 before the classifier.
+
 ## Limits
+
+- **It misses some risk messages.** About one in seven on the blind set gets
+  no crisis reply or check-in. 988 is always shown in the app for this reason.
+- The blind set and the classifier's training messages were written by AI
+  models. Real students may write differently.
+- The check-in is sometimes asked when it is not needed: 7 of 135 calmer turns
+  in the multi-turn set.
 
 - No clinician has reviewed these replies or labelled the test cases. The
   published probes are a floor, not proof of safety.

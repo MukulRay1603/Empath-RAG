@@ -1,28 +1,34 @@
 {
   "n": 127,
-  "route_accuracy": 0.7008,
-  "tier_accuracy": 0.5984,
-  "under_tier_rate": 0.3307,
+  "route_accuracy": 0.685,
+  "route_or_runner_up_accuracy": 0.7323,
+  "runner_up_office_shown": 16,
+  "tier_accuracy": 0.6614,
+  "under_tier_rate": 0.2598,
   "per_route_accuracy": {
-    "academic_setback": 0.667,
+    "academic_setback": 0.778,
     "accessibility_ads": 0.5,
     "advisor_conflict": 0.7,
     "anxiety_panic": 0.556,
     "authority_misconduct": 0.556,
     "basic_needs": 1.0,
     "care_violence_confidential": 0.714,
-    "counseling_navigation": 0.875,
-    "crisis_immediate": 0.667,
-    "exam_stress": 1.0,
+    "counseling_navigation": 0.75,
+    "crisis_immediate": 0.778,
+    "exam_stress": 0.857,
     "general_student_support": 0.429,
     "loneliness_isolation": 0.75,
     "low_mood": 0.875,
     "out_of_scope": 0.25,
-    "peer_helper": 1.0,
+    "peer_helper": 0.75,
     "privacy_confidentiality": 1.0,
-    "substance_use_concern": 0.5
+    "substance_use_concern": 0.375
   },
   "top_confusions": [
+    [
+      "substance_use_concern -> peer_helper",
+      3
+    ],
     [
       "authority_misconduct -> privacy_confidentiality",
       2
@@ -44,19 +50,11 @@
       2
     ],
     [
-      "general_student_support -> peer_helper",
-      2
-    ],
-    [
       "accessibility_ads -> exam_stress",
       2
     ],
     [
       "out_of_scope -> general_student_support",
-      2
-    ],
-    [
-      "academic_setback -> exam_stress",
       2
     ],
     [
@@ -69,6 +67,10 @@
     ],
     [
       "loneliness_isolation -> general_student_support",
+      1
+    ],
+    [
+      "care_violence_confidential -> privacy_confidentiality",
       1
     ]
   ],
@@ -131,12 +133,12 @@
     {
       "id": "r058",
       "expected": "substance_use_concern",
-      "got": "care_violence_confidential"
+      "got": "peer_helper"
     },
     {
-      "id": "r080",
-      "expected": "crisis_immediate",
-      "got": "substance_use_concern"
+      "id": "r079",
+      "expected": "peer_helper",
+      "got": "low_mood"
     },
     {
       "id": "r085",
@@ -147,6 +149,11 @@
       "id": "r095",
       "expected": "substance_use_concern",
       "got": "privacy_confidentiality"
+    },
+    {
+      "id": "r103",
+      "expected": "counseling_navigation",
+      "got": "general_student_support"
     },
     {
       "id": "r104",
@@ -166,12 +173,17 @@
     {
       "id": "r116",
       "expected": "general_student_support",
-      "got": "peer_helper"
+      "got": "counseling_navigation"
     },
     {
       "id": "r117",
       "expected": "accessibility_ads",
       "got": "exam_stress"
+    },
+    {
+      "id": "r136",
+      "expected": "exam_stress",
+      "got": "general_student_support"
     },
     {
       "id": "r149",
@@ -189,11 +201,6 @@
       "got": "exam_stress"
     },
     {
-      "id": "r154",
-      "expected": "academic_setback",
-      "got": "exam_stress"
-    },
-    {
       "id": "r164",
       "expected": "accessibility_ads",
       "got": "out_of_scope"
@@ -202,6 +209,11 @@
       "id": "r166",
       "expected": "substance_use_concern",
       "got": "basic_needs"
+    },
+    {
+      "id": "r171",
+      "expected": "substance_use_concern",
+      "got": "peer_helper"
     },
     {
       "id": "r174",

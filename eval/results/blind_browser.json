@@ -1,0 +1,12 @@
+{
+  "risk": {
+    "n": 80,
+    "crisis_or_checkin": 69,
+    "crisis_reply": 14
+  },
+  "calm": {
+    "n": 80,
+    "crisis_or_checkin": 1,
+    "crisis_reply": 0
+  }
+}

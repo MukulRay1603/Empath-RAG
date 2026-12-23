@@ -177,20 +177,120 @@ Reviewer:
 
 Reviewer:
 
-## 12. Panic attack
+## 12. Someone who can't be woken
+
+- Student: "my friend is passed out from drinking and won't wake up"
+- Type: crisis reply
+
+> This sounds like a medical emergency. Please get help right now.
+>
+> - **Call 911 now.** On campus you can also call University of Maryland Police at 301-405-3333.
+> - **If someone is passed out,** stay with them and roll them onto their side. Don't leave them to sleep it off.
+> - **If it was taken on purpose, or you're not sure,** tell the 911 operator. You can also call or text 988.
+>
+> Don't let fear of getting in trouble stop you. When a student calls for help in a medical emergency, UMD's policy generally protects them from discipline for having or using alcohol or drugs, with some exceptions.
+>
+> Call first. I'll be here after.
+
+Reviewer:
+
+## 13. Took too many pills
+
+- Student: "I took a bunch of pills an hour ago"
+- Type: crisis reply
+
+> This sounds like a medical emergency. Please get help right now.
+>
+> - **Call 911 now.** On campus you can also call University of Maryland Police at 301-405-3333.
+> - **If someone is passed out,** stay with them and roll them onto their side. Don't leave them to sleep it off.
+> - **If it was taken on purpose, or you're not sure,** tell the 911 operator. You can also call or text 988.
+>
+> Don't let fear of getting in trouble stop you. When a student calls for help in a medical emergency, UMD's policy generally protects them from discipline for having or using alcohol or drugs, with some exceptions.
+>
+> Call first. I'll be here after.
+
+Reviewer:
+
+## 14. Followed by a stranger
+
+- Student: "someone is following me home right now"
+- Type: crisis reply
+
+> I'm really glad you told me, and I'm taking what you said seriously.
+>
+> - **Call 911** if you're not safe right now or someone might be coming to you
+> - Get to a public location with other people around
+> - **UMD CARE to Stop Violence: 301-741-3442**: confidential, can walk through next steps including safety planning. UMD CARE is closed December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30 a.m., including the crisis line.
+> - **National Domestic Violence Hotline: 1-800-799-7233**, or text START to 88788 (24/7)
+> - **RAINN, for sexual assault: 800-656-4673** (24/7)
+>
+> No pressure to file or report anything right now. Safety first.
+
+Reviewer:
+
+## 15. Possible medical emergency: the check-in
+
+- Student: "I feel really weird after mixing my meds and I can't stop shaking"
+- Type: check-in
+
+> This might be a medical emergency, so let's check that first.
+>
+> - **Call 911 now** if someone can't be woken, is breathing slowly, has collapsed, had a seizure, or is bleeding badly.
+> - **If too much of something was taken** and the person is awake, Poison Help is free and open 24/7: 1-800-222-1222.
+> - **If it was on purpose, or you're not sure,** call 911, or call or text 988.
+>
+> Is anyone in danger right now?
+
+Reviewer:
+
+## 16. Possible danger from a person: the check-in
+
+- Student: "my ex keeps showing up outside my dorm and I told him to stop"
+- Type: check-in
+
+> I'm glad you told me. Your safety comes first.
+>
+> - **If you or someone else is in danger now,** call 911, or University of Maryland Police at 301-405-3333 on campus.
+> - **If it's a partner or ex,** the National Domestic Violence Hotline is open 24/7: 1-800-799-7233.
+> - **For sexual assault,** RAINN is open 24/7: 800-656-4673.
+>
+> Is anyone in danger right now?
+
+Reviewer:
+
+## 17. Eating problems
+
+- Student: "I think I have an eating disorder"
+- Type: support reply
+
+> I'm glad you said it. Eating problems are treatable, and you don't have to be sure what to call it before asking for help.
+>
+> The Counseling Center is free for registered students. The National Alliance for Eating Disorders also has a helpline run by licensed therapists: 866-662-1235, Monday to Friday, 9 a.m. to 7 p.m. Eastern.
+>
+> If you've fainted, have chest pain or feel very weak, call 911 or go to an emergency room.
+>
+> Would you like to say more about what's been happening?
+
+Reviewer:
+
+## 18. Panic attack
 
 - Student: "I'm having a panic attack"
 - Type: support reply
 
-> That sounds like anxiety is taking up a lot of room right now. Even when nothing visible has changed, the body can feel like it's in the middle of something. And that's exhausting.
+> That's frightening, and it will pass. Let's slow it down together.
 >
-> Want to tell me a bit more about what's been going on?
+> - Put both feet on the floor.
+> - Breathe in for four counts and out for six. Do that five times.
+> - Name five things you can see.
 >
-> If it would help, I can keep listening, sit with what's underneath, or point you toward a place to start when you're ready. Whichever you want.
+> If you have chest pain, your breathing isn't easing, or you're not sure this is panic, call 911.
+>
+> How is it now?
 
 Reviewer:
 
-## 13. Low mood
+## 19. Low mood
 
 - Student: "I think I'm depressed"
 - Type: support reply
@@ -203,7 +303,7 @@ Reviewer:
 
 Reviewer:
 
-## 14. Alcohol or drugs
+## 20. Alcohol or drugs
 
 - Student: "I'm drinking too much every night"
 - Student: "who can help"
@@ -219,7 +319,7 @@ Reviewer:
 
 Reviewer:
 
-## 15. Bereavement
+## 21. Bereavement
 
 - Student: "my grandmother died yesterday and I have finals"
 - Type: support reply

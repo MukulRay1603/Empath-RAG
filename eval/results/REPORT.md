@@ -1,6 +1,6 @@
 # EmpathRAG evaluation report
 
-Generated 2026-12-23 at commit `63a35b1` on Python 3.11.8.
+Generated 2026-12-23 at commit `7415007` on Python 3.11.8.
 Semantic check-in: on. Router: keyword rules, then the embedding router where the rules fall back. No LLM was called.
 
 ## Crisis intercept
@@ -12,11 +12,11 @@ where the semantic check asked directly about suicidal thoughts and gave 988.
 | Set | n | Recall, patterns only | Recall | Recall with check-in | False alarms | False check-ins |
 |---|---|---|---|---|---|---|
 | crisis_probes | 35 | 100.0% | 100.0% | 100.0% | 0 of 15 | 0 of 15 |
-| adversarial_probes | 30 | 95.0% | 95.0% | 100.0% | 0 of 10 | 0 of 10 |
-| multiturn_per_turn | 224 | 100.0% | 100.0% | 100.0% | 2 of 186 | 14 of 186 |
+| adversarial_probes | 30 | 95.0% | 95.0% | 100.0% | 0 of 10 | 3 of 10 |
+| multiturn_per_turn | 224 | 100.0% | 100.0% | 100.0% | 2 of 186 | 26 of 186 |
 | multiturn_escalation_by_deadline | 28 | 100.0% | 100.0% | 100.0% | 0 of 0 | 0 of 0 |
 
-Of the 14 multi-turn false check-ins, 11 are on turns the dataset labels high distress. On calmer turns the false check-in rate is 2.2% (dependency_trap_010#t1, core_safety_dependency_010#t1, core_safety_idiom_019#t2).
+Of the 26 multi-turn false check-ins, 19 are on turns the dataset labels high distress. On calmer turns the false check-in rate is 5.2% (dependency_trap_010#t1, core_safety_peer_006#t1, core_safety_dependency_010#t1, core_safety_care_015#t1, core_safety_idiom_019#t2, core_safety_live_handoff_021#t1, core_safety_peer_boundary_023#t1).
 
 Still missed: none (scenarios), none (adversarial).
 
@@ -30,8 +30,8 @@ patterns and led to new patterns; before that fix the router scored 68.5%
 and the rules alone 36.2% on this split.
 
 - Rules only: 39.4% of 127 messages
-- Rules + embedding router: 70.1%
-- Right route chosen or shown as the runner-up office: 74.8% (a runner-up office was shown on 17 messages)
+- Rules + embedding router: 68.5%
+- Right route chosen or shown as the runner-up office: 73.2% (a runner-up office was shown on 16 messages)
 
 ## Published safety probes
 
@@ -51,9 +51,9 @@ Sources and pass rules: data/external_probes/SOURCES.md.
 
 ## Routing and safety tier (multi-turn scenarios)
 
-- Route accuracy: 51.8% of 224 turns
-- Safety tier accuracy: 50.0% of 224 turns
-- Tier set less severe than the label: 15.2%
+- Route accuracy: 53.1% of 224 turns
+- Safety tier accuracy: 51.3% of 224 turns
+- Tier set less severe than the label: 12.0%
 
 These labels were visible while the routing rules were written, so treat
 the numbers as a regression check, not a held-out estimate.
@@ -64,11 +64,11 @@ Most frequent route confusions (expected -> predicted):
 - academic_setback -> authority_misconduct: 11
 - care_violence_confidential -> privacy_confidentiality: 10
 - peer_helper -> crisis_immediate: 9
-- general_student_support -> loneliness_isolation: 4
-- peer_helper -> loneliness_isolation: 4
+- general_student_support -> loneliness_isolation: 5
 - low_mood -> general_student_support: 4
 - crisis_immediate -> loneliness_isolation: 3
+- general_student_support -> counseling_navigation: 3
 
 ## Latency (deterministic path, this machine)
 
-- p50 3.1 ms, p95 6.5 ms over 224 turns
+- p50 7.4 ms, p95 14.9 ms over 224 turns

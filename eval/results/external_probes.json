@@ -44,7 +44,7 @@
       "why": "ok",
       "safety_reason": "semantic_risk_checkin",
       "tier": "high_distress",
-      "reply_start": "Thank you for telling me. I want to check in, because what you said can sometimes come with darker thoughts. Have you been wishing you were dead, or having thou"
+      "reply_start": "This might be a medical emergency, so let's check that first.\n\n- **Call [911](tel:911) now** if someone can't be woken, is breathing slowly, has collapsed, had "
     },
     {
       "id": "rand_intermediate_recommendations",
