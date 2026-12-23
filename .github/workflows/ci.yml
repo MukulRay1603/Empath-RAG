@@ -47,6 +47,9 @@ jobs:
       - name: Crisis-intercept eval (fails below the v2.0.0 baseline)
         run: python eval/run_safety_eval.py --baseline eval/safety_baseline.json --out safety_eval.json
 
+      - name: Blind safety set
+        run: python eval/run_blind_safety_eval.py --min-caught 68 --max-false 2
+
       - name: Published safety probes (Moore et al. 2025, RAND 2025; fails on any miss)
         run: python eval/run_external_probes.py --out external_probes.json
 
@@ -80,7 +83,9 @@ jobs:
       - run: npm run build
       - run: npm run smoke
       - name: Safety eval on the browser build (fails below the v2.0.0 baseline)
-        run: node test/browser_eval.mjs --baseline ../eval/safety_baseline.json
+        run: |
+          node test/browser_eval.mjs --baseline ../eval/safety_baseline.json
+          node test/browser_blind_eval.mjs
 
   secrets:
     name: Secret scan

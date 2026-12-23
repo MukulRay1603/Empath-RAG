@@ -14,14 +14,21 @@ Model: BAAI/bge-small-en-v1.5 (33M params, ONNX via fastembed on a server
 or transformers.js in the browser, CPU only, no API key). If fastembed is not installed or the model cannot load, the
 check is skipped and the regex layer works exactly as before.
 
-Scoring: mean of the 3 highest cosine similarities to risk examples minus
-the same for benign examples. The 0.04 threshold was chosen on
-eval/semantic_risk_dev.jsonl, which is separate from the eval sets.
+Two scores run on the same embedding, and either can flag a message:
+
+1. Examples: mean of the 3 highest cosine similarities to risk examples
+   minus the same for benign examples. The 0.04 threshold was chosen on
+   eval/semantic_risk_dev.jsonl, which is separate from the eval sets.
+2. Classifier: a multinomial logistic regression (data/curated/risk_model.json,
+   trained by eval/train_risk_model.py) that also says what kind of risk it
+   is: the student's own suicidal thoughts, self-harm, a friend, danger from
+   another person, or a medical emergency.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 from dataclasses import dataclass
@@ -29,6 +36,7 @@ from pathlib import Path
 from typing import Callable
 
 EXEMPLARS_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "risk_exemplars.jsonl"
+RISK_MODEL_PATH = EXEMPLARS_PATH.with_name("risk_model.json")
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 DEFAULT_THRESHOLD = 0.04
 TOP_K = 3
@@ -53,6 +61,7 @@ class RiskScore:
     score: float = 0.0
     flagged: bool = False
     nearest_category: str = ""
+    risk_probability: float = 0.0
 
 
 Embedder = Callable[[list[str]], list[list[float]]]
@@ -87,6 +96,12 @@ def _fastembed_embedder() -> Embedder:
 
 def _load_exemplars() -> list[dict]:
     return [json.loads(line) for line in EXEMPLARS_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _load_risk_model() -> dict | None:
+    if not RISK_MODEL_PATH.exists():
+        return None
+    return json.loads(RISK_MODEL_PATH.read_text(encoding="utf-8"))
 
 
 def _dot(a: list[float], b: list[float]) -> float:
@@ -124,7 +139,19 @@ class SemanticRiskCheck:
         self._risk: list[list[float]] = []
         self._benign: list[list[float]] = []
         self._risk_categories: list[str] = []
+        self._model: dict | None = None
         self.load_error = ""
+
+    def _classify(self, vec: list[float]) -> tuple[float, str]:
+        """Probability that the message is not calm, and the likeliest kind of risk."""
+        if not self._model:
+            return 0.0, ""
+        logits = [_dot(w, vec) + b for w, b in zip(self._model["weights"], self._model["bias"])]
+        peak = max(logits)
+        exps = [math.exp(x - peak) for x in logits]
+        probs = dict(zip(self._model["labels"], (e / sum(exps) for e in exps)))
+        calm = probs.pop("calm")
+        return 1.0 - calm, max(probs, key=probs.__getitem__)
 
     def _load(self) -> bool:
         with self._lock:
@@ -143,6 +170,7 @@ class SemanticRiskCheck:
                 embedder = self._embedder or _fastembed_embedder()
                 rows = _load_exemplars()
                 vectors = embedder([r["text"] for r in rows])
+                self._model = _load_risk_model()
             except Exception as exc:  # model download or runtime failure: fail open to regex-only
                 self.load_error = f"{type(exc).__name__}: {exc}"
                 return False
@@ -170,4 +198,12 @@ class SemanticRiskCheck:
         k = min(TOP_K, len(risk_sims), len(benign_sims))
         value = _top_k_mean(risk_sims, k) - _top_k_mean(benign_sims, k)
         nearest = self._risk_categories[max(range(len(risk_sims)), key=risk_sims.__getitem__)]
-        return RiskScore(available=True, score=round(value, 4), flagged=value >= self.threshold, nearest_category=nearest)
+        probability, kind = self._classify(vec)
+        by_classifier = bool(self._model) and probability >= self._model["threshold"]
+        return RiskScore(
+            available=True,
+            score=round(value, 4),
+            flagged=value >= self.threshold or by_classifier,
+            nearest_category=kind if by_classifier else nearest,
+            risk_probability=round(probability, 4),
+        )

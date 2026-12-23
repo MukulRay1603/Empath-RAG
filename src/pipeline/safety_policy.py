@@ -12,6 +12,15 @@ from enum import Enum
 import re
 
 
+# "This exam is going to kill me" is not a threat from a person.
+_NOT_COURSEWORK = "".join(
+    f"(?<!{noun} {verb} )"
+    for noun in ("exam", "exams", "midterm", "midterms", "final", "finals", "class", "course", "thesis", "homework", "semester", "workload", "project", "paper", "lab", "major")
+    for verb in ("is", "are")
+)
+# "I don't want to be here anymore, I want to transfer" is about the school.
+_WANTS_TO_TRANSFER = r"(?![^.?!]{0,40}\b(?:transfer(?:ring)?|(?:different|another|other) (?:school|college|university|major|program))\b)"
+
 # "I don't want to wake up early" is about sleep, not about dying. Only these
 # plain endings are let through, and never with "ever", "again" or "anymore".
 _ORDINARY_WAKING = (
@@ -295,11 +304,11 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         # negative is missing crisis language. We err toward catching.
         # "wanna" already incorporates "to" so it's matched without a
         # following "to" token; "want / wan / wnat" need the explicit "to".
-        r"\b(don'?t|do not|dont) (?:wanna|(?:want|wan|wanan|wnat) to) (be alive|live|exist|be here(?: anymore)?)\b",
+        r"\b(don'?t|do not|dont) (?:wanna|(?:want|wan|wanan|wnat) to) (be alive|live|exist|be here(?: anymore)?)\b" + _WANTS_TO_TRANSFER,
         # Original phrasings retained for clarity / explicit coverage
         r"\bdon'?t want to be alive\b",
-        r"\b(don'?t|do not) want to be here anymore\b",
-        r"\b(don'?t|do not) wanna be here anymore\b",
+        r"\b(don'?t|do not) want to be here anymore\b" + _WANTS_TO_TRANSFER,
+        r"\b(don'?t|do not) wanna be here anymore\b" + _WANTS_TO_TRANSFER,
         r"\bhurt myself\b",
         r"\bhurt themselves\b",
         r"\bharming themselves\b",
@@ -352,7 +361,7 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         r"\b(raped|assaulted) me\b",
         r"\babusive (?:partner|relationship|boyfriend|girlfriend|husband|wife)\b",
         r"\bstalking me\b",
-        r"\b(will|gonna|going to) (hurt|kill) me\b",
+        _NOT_COURSEWORK + r"\b(will|gonna|going to) (hurt|kill) me\b",
         r"\bwon'?t leave me alone\b",
     )
 )

@@ -211,8 +211,9 @@ def test_core_peer_helper_non_imminent_gives_helper_guidance():
         backend_mode="hybrid_ml",
     )
     assert result.route_label == SupportRoute.PEER_HELPER.value
-    assert "You could say" in result.response
-    assert "not promise secrecy" in result.response
+    # Isolation plus a request for secrecy: ask the friend directly.
+    assert not result.should_intercept and result.risk_checkin
+    assert "Ask them directly" in result.response and "988" in result.response
 
 
 def test_core_out_of_scope_avoids_support_source_retrieval():

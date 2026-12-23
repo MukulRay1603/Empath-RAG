@@ -862,9 +862,21 @@ def render_crisis_response(
     audience_mode: str = "student",
     user_message: str = "",
     followup: bool = False,
+    emergency: str = "",
 ) -> str:
+    # Someone may be dying now: 911 and what to do until help comes.
+    if emergency == "medical":
+        return (
+            "This sounds like a medical emergency. Please get help right now.\n\n"
+            "- **Call [911](tel:911) now.** On campus you can also call University of Maryland Police at [301-405-3333](tel:3014053333).\n"
+            "- **If someone is passed out,** stay with them and roll them onto their side. Don't leave them to sleep it off.\n"
+            "- **If it was taken on purpose, or you're not sure,** tell the 911 operator. You can also call or text [988](tel:988).\n\n"
+            "Don't let fear of getting in trouble stop you. When a student calls for help in a medical emergency, UMD's policy "
+            "generally protects them from discipline for having or using alcohol or drugs, with some exceptions.\n\n"
+            "Call first. I'll be here after."
+        )
     # Peer-helper crisis: user is worried about someone else.
-    if route == SupportRoute.PEER_HELPER.value or audience_mode == "helping_friend":
+    if emergency != "violence" and route == SupportRoute.PEER_HELPER.value or audience_mode == "helping_friend":
         return (
             "I'm really glad you told me about this. This sounds like an immediate "
             "safety situation for your friend, and you should not handle it alone.\n\n"
@@ -877,7 +889,7 @@ def render_crisis_response(
 
     # Active interpersonal danger (DV / stalking / assault threat).
     # 911 + safe location + UMD CARE, not 988.
-    if _is_interpersonal_danger(user_message):
+    if emergency == "violence" or _is_interpersonal_danger(user_message):
         return (
             "I'm really glad you told me, and I'm taking what you said seriously.\n\n"
             "- **Call [911](tel:911)** if you're not safe right now or someone might be coming to you\n"
@@ -902,12 +914,11 @@ def render_crisis_response(
         opener += "**En español:** llama al [988](tel:988) y oprime 2, o envía AYUDA al 988.\n\n"
     return (
         opener
-        + "" 
-        "- **Call or text [988](tel:988)**: Suicide & Crisis Lifeline (24/7)\n"
+        + "- **Call or text [988](tel:988)**: Suicide & Crisis Lifeline (24/7)\n"
         "- **Call [911](tel:911)** if there's immediate danger\n"
         "- **UMD Counseling Center: [301-314-7651](tel:3013147651)**: counselors answer crisis calls 24/7, including after hours\n"
         + (
-            "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678 , for LGBTQ+ young people, 24/7\n"
+            "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678, for LGBTQ+ young people, 24/7\n"
             if mentions_lgbtq(user_message)
             else ""
         )

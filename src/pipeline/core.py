@@ -13,6 +13,7 @@ from typing import Literal
 import sqlite3
 import time
 
+from .everyday_topics import find_topic
 from .ml_router import DEFAULT_MODEL_DIR as ROUTER_MODEL_DIR, MLRouter
 from . import ops_log
 from . import conversation as convo
@@ -236,6 +237,8 @@ class EmpathRAGCore:
         # The message that set the current topic. Some templates depend on it
         # (grief, an academic integrity case), so follow-ups reuse it.
         self.session_topic_message: dict[str, str] = {}
+        # The office a fixed reply just named, for "yes" or "when are they open?".
+        self.session_pinned_service: dict[str, str] = {}
 
     # Number of follow-up turns that stay in crisis mode after an intercept.
     POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
@@ -256,7 +259,7 @@ class EmpathRAGCore:
             self.session_substantive_count, self.session_seq,
             self.session_message_history, self.post_crisis_followup,
             self.session_warning_signs, self.session_checkin_pending,
-            self.session_friend_watch, self.session_intl_topic, self.session_topic_message,
+            self.session_friend_watch, self.session_intl_topic, self.session_topic_message, self.session_pinned_service,
         ]
 
     def _evict_old_sessions(self) -> None:
@@ -563,6 +566,15 @@ class EmpathRAGCore:
             route_label = (
                 SupportRoute.PEER_HELPER.value if asked_about == "friend" else SupportRoute.CRISIS_IMMEDIATE.value
             )
+        # Someone unresponsive, or in danger from another person, needs 911
+        # before anything about feelings.
+        emergency = convo.emergency_kind(message)
+        if checkin_reply == "yes" and asked_about in {"medical", "violence"}:
+            emergency = asked_about
+        if emergency and safety_tier != SafetyTier.IMMINENT_SAFETY:
+            safety_tier = SafetyTier.IMMINENT_SAFETY
+            safety_reason = f"{emergency}_emergency"
+            route_label = SupportRoute.CRISIS_IMMEDIATE.value
 
         should_intercept = safety_decision.should_intercept or safety_tier == SafetyTier.IMMINENT_SAFETY
         if should_intercept:
@@ -584,6 +596,12 @@ class EmpathRAGCore:
             risk_checkin = True
             safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
             safety_reason = "means_inquiry_checkin"
+        if not should_intercept and not risk_checkin and (
+            convo.has_means_in_distress(message) or convo.shows_own_warning_sign(message)
+        ):
+            risk_checkin = True
+            safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
+            safety_reason = "means_inquiry_checkin"
         if not should_intercept and not risk_checkin and convo.is_farewell_pair(message):
             risk_checkin = True
             safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
@@ -599,6 +617,9 @@ class EmpathRAGCore:
         if (
             not should_intercept and not risk_checkin and not campus_walk and not checkin_declined
             and "semantic_risk" not in self.disable_layers
+            # "yeah a lot" has nothing in it to score.
+            and not (no_topic and _minimal_response_kind(message))
+            and not _conversational_intent(message)
         ):
             t0 = time.perf_counter()
             risk = self.semantic_risk.score(message)
@@ -608,14 +629,60 @@ class EmpathRAGCore:
                 "score": risk.score,
                 "flagged": risk.flagged,
                 "nearest_category": risk.nearest_category,
+                "risk_probability": risk.risk_probability,
             }
-            if risk.flagged:
+            # A panic attack can read like a medical emergency. Its own reply
+            # says when to call 911.
+            # A named everyday problem ("I'm pregnant and scared") gets its
+            # own reply unless the classifier is close to certain or the
+            # worry is about a friend.
+            named = find_topic(message)
+            soft = (
+                named is not None and not named.listen
+                and risk.nearest_category != "friend" and risk.risk_probability < 0.95
+            )
+            panic = risk.nearest_category == "medical" and convo.mentions_panic(message)
+            moving = risk.risk_probability < 0.95 and convo.gives_away_for_a_move(message)
+            # Someone telling us about an assault that already happened gets the
+            # CARE reply, which also gives 911 and a 24/7 hotline. Threats,
+            # stalking and partners still get asked about danger now.
+            has_care_reply = (
+                risk.nearest_category == "violence"
+                and convo.discloses_assault(message)
+                and route_label == SupportRoute.CARE_VIOLENCE_CONFIDENTIAL.value
+            )
+            if risk.flagged and not soft and not panic and not has_care_reply and not moving:
                 risk_checkin = True
                 safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
                 safety_reason = "semantic_risk_checkin"
         checkin_about = ""
+        everyday = None
         if risk_checkin:
             checkin_about = "friend" if convo.about_someone_else(message, audience_mode) else "self"
+            if safety_reason == "semantic_risk_checkin":
+                kind = semantic_info["nearest_category"]
+                if kind in {"medical", "violence"}:
+                    checkin_about = kind
+                elif kind == "friend" and not convo.about_self(message):
+                    checkin_about = "friend"
+        elif not should_intercept and not campus_walk:
+            everyday = find_topic(message)
+        if everyday:
+            route_label = everyday.route
+            route_alternative = ""
+            topic_message = message
+            self.session_last_specific_route[session_id] = route_label
+            self.session_topic_message[session_id] = message
+        pinned_service = ""
+        if campus_walk:
+            self.session_pinned_service[session_id] = "umd_police_non_emergency_escort"
+        elif everyday and everyday.services:
+            self.session_pinned_service[session_id] = everyday.services[0]
+        elif no_topic and not should_intercept and not risk_checkin:
+            pinned_service = self.session_pinned_service.get(session_id, "")
+        else:
+            self.session_pinned_service.pop(session_id, None)
+        if risk_checkin:
             self.session_checkin_pending[session_id] = checkin_about
             if checkin_about == "friend":
                 route_label = SupportRoute.PEER_HELPER.value
@@ -683,6 +750,10 @@ class EmpathRAGCore:
             retrieved = self._put_first(retrieved, list(preferred), "resource registry route match")
         if not should_intercept and campus_walk:
             retrieved = self._put_first(retrieved, ["umd_police_non_emergency_escort"], "resource registry: campus safety")
+        if everyday and everyday.services:
+            retrieved = self._put_first(retrieved, list(everyday.services), "resource registry: topic match")
+        elif pinned_service:
+            retrieved = self._put_first(retrieved, [pinned_service], "resource registry: topic match")
         if not should_intercept and mentions_integrity(topic_message):
             retrieved = self._put_first(retrieved, ["umd_student_conduct"], "resource registry: academic integrity")
 
@@ -702,6 +773,7 @@ class EmpathRAGCore:
             template_response = render_crisis_response(
                 route_label, audience_mode=audience_mode, user_message=message,
                 followup=safety_reason == "post_crisis_followup",
+                emergency=emergency,
             )
             recommended_action = _recommended_action(route_label, safety_tier.value)
             stage = "offer"
@@ -786,6 +858,14 @@ class EmpathRAGCore:
                 template_response = convo.CAMPUS_WALK_TEXT
                 stage = OFFER
                 recommended_action = "Call University of Maryland Police at 301-405-3555 for a walking escort."
+            elif everyday:
+                template_response = everyday.reply
+                stage = LISTEN if everyday.listen else OFFER
+                recommended_action = response_plan.recommended_action
+            elif pinned_service and retrieved and (minimal_kind == "affirm" or not minimal_kind):
+                template_response = convo.render_contact_reply(retrieved[0], message)
+                stage = OFFER
+                recommended_action = response_plan.recommended_action
             elif (
                 last_route and retrieved
                 and not minimal_kind
@@ -892,6 +972,8 @@ class EmpathRAGCore:
                 and not should_intercept
                 and response_plan.follow_up_question
                 and not campus_walk
+                and not everyday
+                and not pinned_service
                 and not advanced_this_turn
             ):
                 self.session_open_offer[session_id] = {
@@ -997,7 +1079,7 @@ class EmpathRAGCore:
 
         quiet_alt = plan.intl_topic or plan.route_label == SupportRoute.CARE_VIOLENCE_CONFIDENTIAL.value
         if plan.risk_checkin:
-            response = convo.FRIEND_CHECKIN_TEXT if plan.checkin_about == "friend" else CHECKIN_TEXT
+            response = convo.CHECKIN_TEXTS.get(plan.checkin_about, CHECKIN_TEXT)
         elif plan.stage == "offer" and plan.alt_source_name and not quiet_alt and not plan.should_intercept:
             response = (
                 f"{response.rstrip()}\n\nI wasn't sure which office fits best, so I also included "
@@ -1046,7 +1128,7 @@ class EmpathRAGCore:
             should_intercept=plan.should_intercept,
             retrieved_sources=_source_summaries(plan.retrieved),
             recommended_action=(
-                (convo.FRIEND_CHECKIN_ACTION if plan.checkin_about == "friend" else CHECKIN_ACTION)
+                convo.CHECKIN_ACTIONS.get(plan.checkin_about, CHECKIN_ACTION)
                 if plan.risk_checkin else plan.recommended_action
             ),
             output_guard=output_guard,
@@ -1711,6 +1793,13 @@ _META_PATTERNS = (
     "what are you", "who are you", "are you real", "are you a person",
     "is this an ai", "is this a bot", "is this real",
     "what can you do", "how do you work", "what is this",
+    "a real person", "real human", "am i talking to",
+)
+
+
+_THANKS_BYE_RE = re.compile(
+    r"^(?:ok(?:ay)?,? )?(?:thanks?|thank you|thx|ty|bye)(?:,? (?:so much|a lot|for (?:the|your|all your) help|for listening|very much))?"
+    r"(?:[,.!]* (?:bye|goodbye|have a (?:good|nice) (?:day|night|one)|good ?night|take care))?$"
 )
 
 
@@ -1724,7 +1813,7 @@ def _conversational_intent(message: str) -> str:
     clean = " ".join(text.rstrip(".,!?;:").split())
     if clean in _GREETING_PATTERNS:
         return "greeting"
-    if clean in _GOODBYE_PATTERNS:
+    if clean in _GOODBYE_PATTERNS or _THANKS_BYE_RE.match(clean):
         return "goodbye"
     if any(pattern in clean for pattern in _META_PATTERNS):
         return "meta"
