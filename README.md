@@ -33,6 +33,8 @@ short_description: Guarded RAG support navigator for UMD students
 
 <sub>Version 2 runs entirely in your browser: nothing you type is sent to a server. The first visit downloads about 64 MB.</sub>
 
+<img src="docs/assets/empathrag-demo.gif" width="860" alt="Demo: a student says they failed a midterm and gets campus offices to contact, then a worry about a friend gets steps for asking about suicide and calling 988.">
+
 </div>
 
 > **EmpathRAG is not a counselor, therapist or emergency service.** It is a course research prototype.
