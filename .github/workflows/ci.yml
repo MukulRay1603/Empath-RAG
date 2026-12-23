@@ -28,7 +28,7 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Cache the semantic risk model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .fastembed-cache
           key: fastembed-bge-small-en-v1.5
