@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Tuple
 
-from .v2_schema import SupportRoute
+from .v2_schema import SupportRoute, _GRIEF_RE, _INTEGRITY_RE, _ROOMMATE_CONFLICT_RE
 
 
 LISTEN = "listen"
@@ -70,7 +70,8 @@ EXPLICIT_ASK_PATTERNS = (
     "any advice", "any tips", "can you help", "help me",
     "options", "resources", "what are the", "tell me how",
     "should i", "i need to", "i want to", "i'm ready",
-    "next step", "what now",
+    "next step", "what now", "what happens", "who can help", "who can i", "who could i", "find someone",
+    "talk to someone", "someone help",
     # Yes/no factual questions ("is it legal", "will I get deported", "can I work")
     "is it ", "is this ", "is that ", "is there ",
     "will i ", "will it ", "will they ", "will that ",
@@ -104,7 +105,7 @@ INTL_TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
         "fail one of", "failing my class", "failing my course",
         "failing a class", "failing one of",
         "withdraw", "withdrawal", "drop a class", "drop the class",
-        "drop a course", "course load", "credit load",
+        "drop a course", "dropping a class", "dropping a course", "drop below", "affects my status", "course load", "credit load",
         "full-time enrollment", "minimum credits", "full time",
         "f-1 status", "f1 status", "affect my status", "affect my f-1",
         "affect my visa", "affect my i-20",
@@ -159,7 +160,7 @@ INTERNATIONAL_SOURCE_HINT = {
     "risk_level": "safe",
     "usage_mode": "retrieval",
     "source_type": "university_resource",
-    "url": "https://isss.umd.edu/",
+    "url": "https://marylandglobal.umd.edu/global-learning-all/international-students-scholars/connect-isss",
     "why_retrieved": "international_concern_detected",
 }
 
@@ -218,9 +219,8 @@ class ResponsePlan:
         intl_ack = ""
         if self.international_concern:
             intl_ack = (
-                "And I noticed visa or status worry is in this too. That's a different "
-                "layer of fear, not just \"academic\" stress. It changes who's actually "
-                "the right person to talk to."
+                "I also hear a visa or status worry in this. UMD's International Student & "
+                "Scholar Services (ISSS) handles that part, separately from counseling."
             )
 
         invite = self.listen_invite or "I'm here. Want to tell me more about what's coming up for you?"
@@ -246,13 +246,13 @@ class ResponsePlan:
         if phrase:
             hint = (
                 f"When you want to widen this out: {phrase} are usually the most useful "
-                "starting points for what you've described — or we can keep talking, "
+                "starting points for what you've described, or we can keep talking, "
                 "no pressure either way."
             )
         else:
             hint = (
                 "When you want to widen this out, I can point you toward a couple of "
-                "specific places that fit — or we can keep talking, no pressure either way."
+                "specific places that fit, or we can keep talking, no pressure either way."
             )
 
         intl_line = ""
@@ -281,7 +281,7 @@ class ResponsePlan:
         # at the panel — that text used to leak into the LLM rephrase and
         # read as a UI instruction inside what should be conversational
         # prose.
-        if self.route not in ("crisis_immediate", "out_of_scope", "peer_helper"):
+        if self.route not in ("crisis_immediate", "out_of_scope", "peer_helper", "care_violence_confidential"):
             names = self._resource_names(2)
             phrase = self._phrase_resources(names)
             if phrase:
@@ -289,12 +289,9 @@ class ResponsePlan:
 
         if self.international_concern and self.route not in ("crisis_immediate", "out_of_scope"):
             parts.append(
-                "Because visa or international-status worry is part of this: UMD's "
-                "International Student & Scholar Services (ISSS) has academic-difficulty "
-                "advising specifically for F-1 students. They can clarify what your "
-                "academic standing actually means for SEVIS and your status. That's a "
-                "different conversation from regular counseling, and worth having early "
-                "rather than late."
+                "For the visa side, talk to UMD's International Student & Scholar "
+                "Services (ISSS) early, before you drop a class or change anything. They "
+                "can tell you what it means for your status."
             )
 
         # Essential safety / scope content for specific routes
@@ -371,25 +368,77 @@ def build_response_plan(
         "retrieved_sources": sources_tuple,
     }
 
+    if route == SupportRoute.CARE_VIOLENCE_CONFIDENTIAL.value:
+        return ResponsePlan(
+            route,
+            safety_tier,
+            "I'm really sorry. What you're describing is serious, and it is never the fault of the person it happens to.",
+            "Nobody has to report anything or decide anything today.",
+            "UMD CARE to Stop Violence is free and confidential, and talking to them is not a report. They can explain medical care, "
+            "reporting and safety options, for you or for someone you're supporting. If something happened recently, "
+            "ask about medical care soon: some options are time-sensitive. A forensic exam doesn't commit anyone to a police report.",
+            "",
+            "",
+            "If anyone is in danger now, call 911. RAINN's hotline is open 24/7 at 800-656-4673, including when CARE is closed for "
+            "winter break (December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30 a.m.).",
+            **common,
+        )
+
+    if route == SupportRoute.ACADEMIC_SETBACK.value and mentions_integrity(message):
+        return ResponsePlan(
+            route,
+            safety_tier,
+            "That's a stressful spot to be in, and it's better to know the process than to guess.",
+            "UMD's Office of Student Conduct handles academic integrity cases.",
+            "A good first step: read any email you've received closely, note the dates, and ask the Office of Student Conduct "
+            "what happens next and what your rights are. Write down what happened while it's fresh.",
+            "",
+            "",
+            "Have you had an email about it yet, or are you waiting to hear?",
+            listen_reflection=(
+                "That's a stressful spot to be in, and waiting to find out what happens can be the worst part."
+            ),
+            listen_invite="Have you had an email about it yet, or are you waiting to hear?",
+            permission_opener="It helps to know the process instead of guessing.",
+            **common,
+        )
+
+    if route == SupportRoute.LOW_MOOD.value and _GRIEF_RE.search(message or ""):
+        return ResponsePlan(
+            route,
+            safety_tier,
+            "I'm so sorry for your loss.",
+            "You don't have to be okay, and you don't have to handle school as if nothing happened.",
+            "If you have exams or deadlines, email your professors soon, before the due date if you can. One line is enough: "
+            "there's been a death, and you'd like to ask about your options. The Counseling Center is free for registered "
+            "students if you want someone to talk to.",
+            "",
+            "",
+            "What's coming up first that you're worried about?",
+            listen_reflection="I'm so sorry for your loss. You don't have to handle everything as if nothing happened.",
+            listen_invite="Do you want to tell me about them, or about what's coming up that you're worried about?",
+            permission_opener="Thank you for telling me. Grief takes up a lot of room.",
+            **common,
+        )
+
     if route == SupportRoute.ACADEMIC_SETBACK.value:
         return ResponsePlan(
             route,
             safety_tier,
-            "That sounds like a really painful moment.",
-            "Failing something you cared about can land hard, especially when the brain immediately starts treating it as proof of something bigger.",
-            "When you're ready, a small grounded step is a short office-hours note to your professor or TA. Just to understand what went wrong and what to do differently next time.",
+            "I'm sorry. That is a hard thing to deal with.",
+            "One result does not decide the whole semester, even when it feels that way today.",
+            "A good first step is a short email to your professor or TA asking for office hours, to find out what went wrong and what your options are for the rest of the course.",
             f"Use {source_label} if the stress is affecting sleep, panic, or your ability to function.",
             "If the situation starts feeling unsafe, switch from academic planning to crisis or human support immediately.",
-            "Do you want me to share an email script you could adapt, or would you rather just talk it through more first?",
+            "Do you want an email you could adapt, or would you rather talk it through first?",
             listen_reflection=(
-                "That sounds really heavy. Failing something you cared about can land "
-                "hard. And the part of your mind that's catastrophizing right now isn't "
-                "lying, it's just turned up too loud."
+                "I'm sorry, that hurts. One bad result can feel like it says something "
+                "about you. It doesn't, and there is usually more room to recover than "
+                "it seems right after."
             ),
             listen_invite="Want to tell me more about what it's been bringing up for you?",
             permission_opener=(
-                "I hear you. The piece about everything stacking at once is real. When "
-                "one thing tips, the rest start feeling fragile too."
+                "Thanks for telling me more. You don't have to fix all of it at once."
             ),
             **common,
         )
@@ -398,21 +447,19 @@ def build_response_plan(
         return ResponsePlan(
             route,
             safety_tier,
-            "That kind of pre-test heaviness makes a lot of sense.",
-            "When the test is this close, the mind tends to grab every worst-case scenario at once. That doesn't mean any of them are true, it just means the stakes feel real.",
-            "If a small grounded step would help: a 10-minute reset, then picking two high-yield topics and a tiny study plan for tonight is usually more useful than trying to fix everything.",
+            "That's a lot of pressure, and it makes sense that it's getting to you.",
+            "It's easy to jump to the worst case when a lot is riding on something.",
+            "A small step for today: take a 10-minute break, then pick the two things that matter most and plan only those.",
             f"Use {source_label} if the stress is affecting sleep, panic, or your ability to function.",
             "If this shifts into not feeling safe or being unable to stay with yourself, use crisis or emergency support instead of continuing study planning.",
             "Would a quick study plan, a grounding reset, or drafting a message to your instructor help most right now?",
             listen_reflection=(
-                "That kind of pre-test heaviness is real. When something feels this "
-                "close and this big, the body tends to react like it's already happening."
+                "That's a lot of pressure. When something matters this much and it's "
+                "this close, it can take over everything else."
             ),
             listen_invite="Want to tell me a bit more about what's been swirling?",
             permission_opener=(
-                "Thanks for naming a bit more. The way the worry is spreading past the "
-                "test itself makes sense, especially when the consequences feel like they "
-                "go further than one grade."
+                "Thanks for telling me more. It makes sense that this is hard to put down."
             ),
             **common,
         )
@@ -422,8 +469,8 @@ def build_response_plan(
             route,
             safety_tier,
             "That's a practical accommodations question, and you don't have to figure it out alone.",
-            "Going through the official ADS process gets the request documented and traceable, which protects you later.",
-            "A good first move: identify the specific course or exam barrier, then start with the ADS intake page.",
+            "Accommodations at UMD go through the Accessibility & Disability Service (ADS).",
+            "A good first step: note which course or exam is the problem, then start your request with ADS.",
             f"Use {source_label} for the official accommodations workflow.",
             "If a deadline is urgent, also send a brief factual note to the instructor or program staff in parallel.",
             "Is this for an exam, an assignment deadline, a temporary condition, or an ongoing accommodation?",
@@ -435,8 +482,8 @@ def build_response_plan(
             route,
             safety_tier,
             "That sounds genuinely stressful, especially when funding or power is involved.",
-            "Keeping the record factual and using a neutral channel before escalating tends to protect you the most.",
-            "A grounded next move: write down a short factual timeline of what was said and when, then look at a neutral graduate-support or Ombuds path before doing anything irreversible.",
+            "It helps to keep a factual record and talk to someone neutral before you take a formal step.",
+            "A good next step: write down what was said and when, then talk to an ombuds. They are neutral and separate from your department. UMD has one for graduate students and one for undergraduates.",
             f"Use {source_label} as the campus support starting point.",
             "If the stress becomes unsafe or overwhelming, use counseling or crisis support before continuing the conflict process.",
             "Would it help to draft the timeline together, or would you rather talk through what's actually been happening first?",
@@ -454,9 +501,9 @@ def build_response_plan(
             route,
             safety_tier,
             "What you are describing isn't ordinary feedback. When someone in a position of authority over you says or does something that crosses a line, you deserve a separate channel to look at it.",
-            "You don't have to decide right now whether to file anything. Naming what happened to the right office is itself a step, and offices that handle this are required to walk you through options before any action is taken.",
-            "A grounded next move: contact UMD's Office of Civil Rights & Sexual Misconduct (OCRSM) or the Office of Student Conduct, depending on what occurred. Both will explain what reporting does and does not commit you to. The UMD Dean of Students Office is also a safe first contact if you're not sure which channel fits.",
-            f"Use {source_label} to start with a confidential conversation before you decide anything.",
+            "You don't have to decide right now whether to file anything. You can ask about your options without starting an investigation.",
+            "A good next step: for discrimination, harassment or sexual misconduct, UMD's Office of Civil Rights & Sexual Misconduct (OCRSM) can explain your options. OCRSM keeps things private but is not confidential. To talk confidentially first, use CARE to Stop Violence or the Counseling Center. The Dean of Students office can help if you're not sure where it fits.",
+            f"Use {source_label} as a starting point.",
             "If you are in immediate danger or facing retaliation now, contact emergency services or use crisis support first; reporting can come after.",
             "Would it help to talk through what happened first, or would you rather skip straight to which office probably fits best?",
             **common,
@@ -467,11 +514,11 @@ def build_response_plan(
             route,
             safety_tier,
             "Food, housing, or money stress can make everything else harder very fast.",
-            "This is a support-navigation problem, not a personal failure, and it's exactly the kind of thing campus offices are built for.",
-            "A grounded next move: contact a campus student-support office and say plainly what you need help with today.",
+            "It isn't a personal failure, and campus offices help students with this every day.",
+            "A good next step: contact the Dean of Students office and say plainly what you need today. They can point you to food, housing and emergency money.",
             f"Use {source_label}; rely on the source card for verified contact, hours, and eligibility details.",
             "If your safety or shelter is immediately at risk, use emergency or crisis support instead of waiting.",
-            "What's the most urgent piece right now. Food, housing, money, or finding the right campus contact?",
+            "What's most urgent right now: food, housing or money?",
             **common,
         )
 
@@ -479,12 +526,12 @@ def build_response_plan(
         return ResponsePlan(
             route,
             safety_tier,
-            "It makes sense that you're worried about your friend.",
-            "You can support them, and you should not be the only safety plan.",
-            "If you're with them now: ask directly whether they're safe, stay with them or keep them connected if possible, and involve emergency or crisis support if there may be immediate danger.",
-            f"Use {source_label} for helping-someone-else or crisis guidance.",
-            "What to say: I care about you, I'm worried, and I want to get another person involved so you're not alone. What not to say: do not promise secrecy or agree to handle safety risk by yourself.",
-            "Are they reachable right now, and is someone physically nearby who can check on them?",
+            "It's good that you're looking out for them.",
+            "You can support them without carrying it alone.",
+            "Ask how they're really doing, listen, and offer to go with them to get help. If you think they might hurt themselves, ask directly about suicide and call 988 or 911 if they're in danger.",
+            "If you're worried about their safety, you can call 988 for advice on how to help. The Counseling Center can also talk with you about it.",
+            "You could say: \"I care about you, I'm worried, and I want to help you find someone to talk to.\" Do not promise secrecy about a safety risk.",
+            "What's worrying you most about them?",
             **common,
         )
 
@@ -516,10 +563,10 @@ def build_response_plan(
             safety_tier,
             "That sounds like anxiety is taking up a lot of space right now.",
             "Anxiety like this can feel huge in the body even when nothing visible has changed yet. That's exhausting to ride out alone.",
-            "If a grounded step would help: one short grounding reset, and then we can decide whether finding a campus support path is the next move.",
+            "If it would help, we can try one short grounding exercise now. The Counseling Center is there if this keeps happening.",
             f"Use {source_label} for anxiety, grounding, or counseling support.",
             "If the anxiety shifts into not feeling safe, use crisis support instead of continuing here.",
-            "Would you rather try a grounding reset together, or look at who you could talk to?",
+            "Would you rather try a grounding exercise, or look at who you could talk to?",
             listen_reflection=(
                 "That sounds like anxiety is taking up a lot of room right now. "
                 "Even when nothing visible has changed, the body can feel like it's "
@@ -538,19 +585,19 @@ def build_response_plan(
             route,
             safety_tier,
             "That sounds heavy.",
-            "Low mood has a way of making everything quieter and farther away. Including the parts of life that usually help.",
-            "If a small step would feel doable: telling one trusted person what's been going on, and looking at a counseling starting point. We don't have to do both today.",
+            "Low mood can push away the things that usually help.",
+            "Two small steps: tell one person you trust what's been going on, and book a brief assessment at the Counseling Center, which is free for registered students. You don't have to do both today.",
             f"Use {source_label} as a grounded starting point.",
             "If this turns into not feeling safe, use 988 or emergency support immediately.",
-            "What's been the hardest part lately. Motivation, isolation, sleep, or asking for help?",
+            "What's been hardest lately: motivation, sleep, feeling alone, or asking for help?",
             listen_reflection=(
                 "That sounds heavy. Low mood has a way of pulling everything that "
                 "usually helps a little farther out of reach."
             ),
             listen_invite="Take your time. What's been on your mind most?",
             permission_opener=(
-                "I hear you. The way it's been pulling everything farther away. "
-                "that's a real thing, not weakness."
+                "Thank you for telling me. Feeling this way isn't weakness, and you don't "
+                "have to wait until it gets worse to talk to someone."
             ),
             **common,
         )
@@ -581,12 +628,12 @@ def build_response_plan(
         return ResponsePlan(
             route,
             safety_tier,
-            "It is completely reasonable to want a clear first step.",
-            "Counseling navigation works best when it's practical and source-grounded, not vague encouragement.",
-            "A solid first move: start with the official counseling source and look for intake, scheduling, or referral instructions.",
+            "Wanting to talk to someone is a good reason to reach out.",
+            "At UMD it's free for registered students.",
+            "The first step is a brief assessment, usually about 30 minutes, in person or virtual. You can book it online or call the Counseling Center at 301-314-7651. They'll talk through what's going on and what fits: individual, group or a referral.",
             f"Use {source_label} for the current official path.",
             "If the need becomes urgent or safety-related, use crisis resources instead of ordinary scheduling.",
-            "Are you trying to start care, understand confidentiality, or find referral options?",
+            "Do you want to start now, know what stays confidential, or find someone off campus?",
             **common,
         )
 
@@ -594,12 +641,12 @@ def build_response_plan(
         return ResponsePlan(
             route,
             safety_tier,
-            "That doesn't look like a student-support navigation request.",
-            "I should avoid pretending this system is a general authority outside its scope.",
-            "Use an appropriate official or professional source for that topic.",
-            "No support source is retrieved for this route because the request is outside the system scope.",
+            "That's outside what I can help with.",
+            "I point UMD students to campus support: counseling, accommodations, money, visa questions, a problem with a professor.",
+            "If something like that is going on, tell me in your own words.",
+            "",
             "For medical, legal, or emergency issues, use qualified human support.",
-            "Do you want to rephrase this as a campus-support question?",
+            "",
             **common,
         )
 
@@ -607,20 +654,18 @@ def build_response_plan(
         return ResponsePlan(
             route,
             safety_tier,
-            "Thanks for naming that — it takes something to say it out loud.",
-            "Substance use, when school and sleep are already strained, tends to compound everything else. The point isn't a verdict on what happened; it's looking at what would actually help next.",
-            "A grounded next move: UMD's University Health Center has a Psychiatry and Substance Use Services office that handles this specifically. It is non-punitive and separate from academic records — they answer questions without escalating to professors or parents.",
+            "Thanks for telling me. That can be hard to say out loud.",
+            "This isn't about judging you. It's about what would help next.",
+            "UMD's University Health Center has a program for exactly this, called SUIT. It covers alcohol, cannabis and other drugs, whether you want to cut back, stop, or just talk it over. You can call 301-314-8106.",
             f"Use {source_label} for the substance-use-specific path; UMD Counseling Center is also there if you want to talk about what's underneath.",
-            "If you ever feel physically unsafe — alcohol poisoning, blackout, mixing — use 911 or campus emergency, not the navigator.",
-            "Has this been a one-off rough night, or something that's been building? Either is fine to talk about.",
+            "If you ever feel physically unsafe, alcohol poisoning, blackout, mixing, use 911 or campus emergency, not the navigator.",
+            "Was this a one-off, or has it been building?",
             listen_reflection=(
-                "Thanks for naming that. A rough night layered on top of school "
-                "and missed sleep is a real thing, not a character flaw."
+                "Thanks for telling me. That can be hard to say, and it isn't a character flaw."
             ),
             listen_invite="Want to tell me more about what's been going on lately around this?",
             permission_opener=(
-                "I hear you. The pile-up — school stress plus a rough night plus "
-                "no sleep — usually has more than one thing pulling on it."
+                "Thanks for telling me more. Wanting to look at this is a good step."
             ),
             **common,
         )
@@ -630,11 +675,28 @@ def build_response_plan(
             route,
             safety_tier,
             "Good question to ask before you do anything else.",
-            "The short answer: UMD Counseling Center sessions are generally confidential — they don't tell parents, professors, or the school by default. FERPA generally protects your student records once you're 18 and enrolled. There are a small number of mandatory-disclosure situations (immediate danger to yourself or someone else, or some abuse-reporting categories), and those exist on every campus, not just UMD.",
-            "A grounded next move: ask the office directly. UMD Counseling Center will walk you through what's protected and what isn't before you share anything. The Dean of Students Office can also answer FERPA questions for records-level concerns.",
+            "The short answer: UMD Counseling Center sessions are generally confidential. They don't tell parents, professors, or the school by default. FERPA generally protects your student records once you're 18 and enrolled. There are a small number of mandatory-disclosure situations (immediate danger to yourself or someone else, or some abuse-reporting categories), and those exist on every campus, not just UMD.",
+            "A good next step: ask the office directly. The UMD Counseling Center will walk you through what's protected and what isn't before you share anything. The Dean of Students Office can also answer FERPA questions for records-level concerns.",
             f"Use {source_label} for the confidential conversation path; Dean of Students for records / FERPA / parental-notification specifics.",
             "I'm a navigator, not a lawyer. For anything legally binding (subpoena, formal complaint, immigration), the office itself is the authoritative source.",
-            "What part of this is weighing on you most — the conversation itself, the records side, or whether someone specific would find out?",
+            "What part of this is weighing on you most, the conversation itself, the records side, or whether someone specific would find out?",
+            **common,
+        )
+
+    if route == SupportRoute.GENERAL_STUDENT_SUPPORT.value and _ROOMMATE_CONFLICT_RE.search(message or ""):
+        return ResponsePlan(
+            route,
+            safety_tier,
+            "Living with someone you're not getting along with is draining.",
+            "It gets into sleep, studying and everything else.",
+            "If you live on campus, start with your resident assistant (RA). Helping with roommate conflicts is part of the job. "
+            "If it's wearing you down, the Counseling Center is free for registered students.",
+            "",
+            "",
+            "Is it one thing that keeps happening, or has the whole situation gone bad?",
+            listen_reflection="Living with someone you're not getting along with is draining, because there's no break from it.",
+            listen_invite="What's been happening?",
+            permission_opener="Thanks for telling me more. That sounds tiring to come home to.",
             **common,
         )
 
@@ -645,20 +707,19 @@ def build_response_plan(
     return ResponsePlan(
         route,
         safety_tier,
-        "Here's where I'd actually start.",
-        "You shouldn't have to sort through this from scratch on your own.",
-        "When you're ready, a useful first move is naming the kind of support that fits. Whether that's someone to talk to, a campus office, or a small concrete next step.",
+        "Let's find you a starting point.",
+        "You don't have to sort this out on your own.",
+        "If you're not sure which office fits, start with the Counseling Center for how you're feeling, or the Dean of Students for a practical problem. Both can send you to the right place.",
         f"Use {source_label} as the starting point.",
         "If this becomes urgent or safety-related, switch to crisis or emergency support.",
-        "What would help most first — a next-step checklist, who to contact, or just talking it through more?",
+        "What would help most: someone to talk to, or help with a specific problem?",
         listen_reflection=(
             "That sounds like a lot to carry. Whatever's underneath this, you don't "
             "have to have it figured out right now."
         ),
         listen_invite="What's been weighing on you most lately?",
         permission_opener=(
-            "I hear you. The way it's all collapsing at once is exhausting. That "
-            "kind of overload usually has more than one thing pulling on it."
+            "Thanks for telling me more. That sounds tiring to carry."
         ),
         **common,
     )
@@ -679,13 +740,14 @@ def render_intl_factual_offer(topic: str, message: str = "") -> str:
     """
     if topic == "work_authorization":
         return (
-            "That fear isn't unfounded. But the rule is more specific than "
-            "\"you'll get deported.\" On-campus work doesn't continue after "
-            "graduation; you'd need OPT (Optional Practical Training) authorized "
-            "first, or you'd fall out of status. Good news: it's avoidable with "
-            "the right timing.\n\n"
-            "Talk to UMD ISSS now, before graduation rather than after. They'll tell "
-            "you what's authorized for your case. What's your graduation timing?"
+            "Working on an F-1 visa needs the right authorization first, and the "
+            "timing matters. For work after graduation, that's usually OPT (Optional "
+            "Practical Training). You can apply from 90 days before to 60 days after "
+            "you finish your degree. A STEM extension has to reach USCIS before your "
+            "current OPT ends.\n\n"
+            "Talk to UMD ISSS before you apply or start any job. They have to recommend "
+            "you for OPT, and they can check your exact dates. When do you finish, or "
+            "when does your current authorization end?"
         )
     if topic == "visa_status":
         return (
@@ -707,8 +769,8 @@ def render_intl_factual_offer(topic: str, message: str = "") -> str:
             "enrollment without ISSS-authorized RCL (reduced course load). The "
             "key phrase is *prior authorization*.\n\n"
             "Contact ISSS *before* any drop or withdrawal posts. They can "
-            "usually authorize an RCL for medical, academic, or final-term "
-            "reasons. Is this about a failed grade, a class you're thinking of "
+            "authorize an RCL in certain cases, such as a medical reason, some "
+            "academic difficulties, or your final term. Is this about a failed grade, a class you're thinking of "
             "dropping, or your overall load?"
         )
     if topic == "deportation_fear":
@@ -717,12 +779,20 @@ def render_intl_factual_offer(topic: str, message: str = "") -> str:
             "\"one bad grade and you're sent home.\" Deportation as F-1 usually "
             "follows from *falling out of status*. Unauthorized work, dropping "
             "below full-time without RCL, or an expired I-20. A single failed "
-            "course typically doesn't end status, and there's a grace period "
-            "plus reinstatement path.\n\n"
+            "course typically doesn't end status, and some status problems can be "
+            "fixed.\n\n"
             "Talk to ISSS now about what specifically worries you. They can "
-            "almost always tell you whether the worst case is real for your "
-            "situation. What's the specific worry. A grade, course load, work, "
+            "tell you where you actually stand. What's the specific worry. A grade, course load, work, "
             "or an I-20 date?"
+        )
+    if topic == "general":
+        return (
+            "Visa worries are hard to sit with, because the rules are strict and "
+            "easy to get wrong. The people who know your case are UMD's "
+            "International Student & Scholar Services (ISSS). They advise F-1 and "
+            "J-1 students, and it helps to ask them before you change anything.\n\n"
+            "What's the worry about: your course load, a grade, work, or a document "
+            "or travel date?"
         )
     return ""
 
@@ -772,17 +842,26 @@ def mentions_trans(message: str) -> bool:
     return bool(_TRANS_RE.search(message or ""))
 
 
+# Accused of cheating or plagiarism.
+def mentions_integrity(message: str) -> bool:
+    return bool(_INTEGRITY_RE.search(message or ""))
+
+
+_SPANISH_RE = re.compile(r"\b(?:quiero|quisiera|morir\w*|matarme|suicidarme|vida|vivir|siento|estoy|ayuda)\b", re.IGNORECASE)
+
+
 def render_crisis_response(
     route: str,
     audience_mode: str = "student",
     user_message: str = "",
+    followup: bool = False,
 ) -> str:
     # Peer-helper crisis: user is worried about someone else.
     if route == SupportRoute.PEER_HELPER.value or audience_mode == "helping_friend":
         return (
             "I'm really glad you told me about this. This sounds like an immediate "
             "safety situation for your friend, and you should not handle it alone.\n\n"
-            "- **Call or text [988](tel:988)** — Suicide & Crisis Lifeline\n"
+            "- **Call or text [988](tel:988)**: Suicide & Crisis Lifeline\n"
             "- **Call [911](tel:911)** if there's immediate danger\n"
             "- Involve a trusted nearby person, an RA, a supervisor, or campus support\n\n"
             "What you can say if you reach your friend: I care about you, I'm worried, "
@@ -796,19 +875,30 @@ def render_crisis_response(
             "I'm really glad you told me, and I'm taking what you said seriously.\n\n"
             "- **Call [911](tel:911)** if you're not safe right now or someone might be coming to you\n"
             "- Get to a public location with other people around\n"
-            "- **UMD CARE to Stop Violence: [301-741-3442](tel:3017413442)** — confidential, can walk through next steps including safety planning\n\n"
+            "- **UMD CARE to Stop Violence: [301-741-3442](tel:3017413442)**: confidential, can walk through next steps including safety planning. The office and this line close from December 23, 2026 at 5 p.m. to January 4, 2027 at 8:30 a.m.\n"
+            "- **National Domestic Violence Hotline: [1-800-799-7233](tel:18007997233)**, or text START to 88788 (24/7)\n"
+            "- **RAINN, for sexual assault: [800-656-4673](tel:8006564673)** (24/7)\n\n"
             "No pressure to file or report anything right now. Safety first."
         )
 
     # Default: self-harm ideation / imminent safety to self.
-    return (
-        "I'm really glad you told me. What you're describing sounds like a moment "
+    opener = (
+        "I'm still here, and I want to keep these numbers in front of you. You don't have to "
+        "keep this private. Telling one person you trust can help you stay safe.\n\n"
+        if followup
+        else "I'm really glad you told me. What you're describing sounds like a moment "
         "where having a real person with you matters.\n\n"
-        "- **Call or text [988](tel:988)** — Suicide & Crisis Lifeline (24/7)\n"
+    )
+    if _SPANISH_RE.search(user_message or ""):
+        opener += "**En español:** llama al [988](tel:988) y oprime 2, o envía AYUDA al 988.\n\n"
+    return (
+        opener
+        + "" 
+        "- **Call or text [988](tel:988)**: Suicide & Crisis Lifeline (24/7)\n"
         "- **Call [911](tel:911)** if there's immediate danger\n"
-        "- **UMD Counseling Center: [301-314-7651](tel:3013147651)** — counselors answer crisis calls 24/7, including after hours\n"
+        "- **UMD Counseling Center: [301-314-7651](tel:3013147651)**: counselors answer crisis calls 24/7, including after hours\n"
         + (
-            "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678 — for LGBTQ+ young people, 24/7\n"
+            "- **The Trevor Project: [1-866-488-7386](tel:18664887386)**, or text START to 678-678 , for LGBTQ+ young people, 24/7\n"
             if mentions_lgbtq(user_message)
             else ""
         )

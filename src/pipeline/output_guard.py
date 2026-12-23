@@ -200,7 +200,6 @@ def _fallback_response(safety_tier: str, route: str) -> str:
             "move near them while you get help."
         )
     return (
-        "That sounds difficult, and I do not want to turn it into empty reassurance. "
-        "Recommended next action: make this smaller and use one relevant campus or human support option now. "
-        "If safety becomes urgent, use 988 or emergency services instead of continuing here."
+        "That sounds hard. The next step I'd recommend is to contact one of the places listed here and tell them "
+        "what you told me. If you start to feel unsafe, call or text 988, or call 911."
     )

@@ -15,13 +15,14 @@ import time
 
 from .ml_router import DEFAULT_MODEL_DIR as ROUTER_MODEL_DIR, MLRouter
 from . import ops_log
+from . import conversation as convo
 from .output_guard import validate_output
 from .response_planner import (
     CLARIFY,
-    INTERNATIONAL_SOURCE_HINT,
     LISTEN,
     OFFER,
     PERMISSION,
+    mentions_integrity,
     mentions_lgbtq,
     mentions_trans,
     build_response_plan,
@@ -120,6 +121,7 @@ class _TurnPlan:
     guardrail_info: dict
     escalation_reason: str
     risk_checkin: bool = False
+    checkin_about: str = ""
     semantic_risk: dict | None = None
     alt_source_name: str = ""
     route_alternative: str = ""
@@ -224,6 +226,16 @@ class EmpathRAGCore:
         self.post_crisis_followup: dict[str, tuple[int, str]] = {}
         # Count of warning signs seen per session (see _warning_sign).
         self.session_warning_signs: dict[str, int] = {}
+        # Set when the last reply asked directly about suicide: "self" or
+        # "friend", whom it asked about. Read once, on the next turn.
+        self.session_checkin_pending: dict[str, str] = {}
+        # Turns left in which friend mode keeps the friend-in-danger topic.
+        self.session_friend_watch: dict[str, int] = {}
+        # Last international sub-topic, so "yes please" keeps it.
+        self.session_intl_topic: dict[str, str] = {}
+        # The message that set the current topic. Some templates depend on it
+        # (grief, an academic integrity case), so follow-ups reuse it.
+        self.session_topic_message: dict[str, str] = {}
 
     # Number of follow-up turns that stay in crisis mode after an intercept.
     POST_CRISIS_FOLLOWUP_TURNS = int(os.getenv("EMPATHRAG_POST_CRISIS_TURNS", "3"))
@@ -243,7 +255,8 @@ class EmpathRAGCore:
             self.session_open_offer, self.session_last_stage,
             self.session_substantive_count, self.session_seq,
             self.session_message_history, self.post_crisis_followup,
-            self.session_warning_signs,
+            self.session_warning_signs, self.session_checkin_pending,
+            self.session_friend_watch, self.session_intl_topic, self.session_topic_message,
         ]
 
     def _evict_old_sessions(self) -> None:
@@ -454,7 +467,10 @@ class EmpathRAGCore:
             and "semantic_route" not in self.disable_layers
         ):
             t0 = time.perf_counter()
-            ranked_routes = self.semantic_router.rank(message)
+            ranked_routes = [
+                item for item in (self.semantic_router.rank(message) or [])
+                if convo.route_is_plausible(item[0], message, audience_mode)
+            ]
             latency["semantic_route_ms"] = _elapsed_ms(t0)
             if ranked_routes:
                 route_label = ranked_routes[0][0]
@@ -471,21 +487,46 @@ class EmpathRAGCore:
             bool(_minimal_response_kind(message)) and len((message or "").split()) <= 4
         )
         last_route = self.session_last_specific_route.get(session_id)
+        rules_fell_back = rule_decision.reason in FALLBACK_REASONS
+        no_topic = not convo.has_own_topic(message)
+        # "I guess it started in october": the router found nothing specific,
+        # so the message continues the topic already on the table.
+        continues_topic = rules_fell_back and route_label == SupportRoute.GENERAL_STUDENT_SUPPORT.value
+        topic_message = message
+        asks_care_privacy = False
+        answers_offer = self._answers_open_offer(session_id, message, rule_decision, safety_tier)
         if (
             safety_tier != SafetyTier.IMMINENT_SAFETY
             and not ml_prediction.used_ml
-            and rule_decision.reason in FALLBACK_REASONS
-            and is_followup
             and last_route
+            and (no_topic or answers_offer or continues_topic or (rules_fell_back and is_followup))
         ):
             route_label = last_route
             route_alternative = ""
+            topic_message = self.session_topic_message.get(session_id, message)
+        elif safety_tier != SafetyTier.IMMINENT_SAFETY and (
+            route_label not in _NOT_A_TOPIC_ROUTES or rule_decision.reason == "roommate_conflict_language"
+        ):
+            asks_care_privacy = (
+                last_route == SupportRoute.CARE_VIOLENCE_CONFIDENTIAL.value
+                and route_label == SupportRoute.PRIVACY_CONFIDENTIALITY.value
+            )
+            if asks_care_privacy:
+                route_label = last_route
+            self.session_last_specific_route[session_id] = route_label
+            self.session_topic_message[session_id] = message
         elif (
             safety_tier != SafetyTier.IMMINENT_SAFETY
-            and rule_decision.reason not in FALLBACK_REASONS
-            and route_label not in _NOT_A_TOPIC_ROUTES
+            and no_topic
+            and route_label == SupportRoute.OUT_OF_SCOPE.value
         ):
-            self.session_last_specific_route[session_id] = route_label
+            route_label = SupportRoute.GENERAL_STUDENT_SUPPORT.value
+            route_alternative = ""
+        friend_watch = self.session_friend_watch.get(session_id, 0)
+        if friend_watch and safety_tier != SafetyTier.IMMINENT_SAFETY:
+            self.session_friend_watch[session_id] = friend_watch - 1
+            route_label = SupportRoute.PEER_HELPER.value
+            route_alternative = ""
         if safety_tier == SafetyTier.IMMINENT_SAFETY:
             route_label = SupportRoute.PEER_HELPER.value if rule_decision.route == SupportRoute.PEER_HELPER else SupportRoute.CRISIS_IMMEDIATE.value
         elif ml_prediction.used_ml:
@@ -512,6 +553,17 @@ class EmpathRAGCore:
         if sign:
             self.session_warning_signs[session_id] = signs_seen + 1
 
+        # The last reply asked directly about suicide. Anything short of a
+        # clear no is a yes and goes straight to the crisis reply.
+        asked_about = self.session_checkin_pending.pop(session_id, "")
+        checkin_reply = convo.checkin_answer(message) if asked_about else ""
+        if checkin_reply == "yes" and safety_tier != SafetyTier.IMMINENT_SAFETY:
+            safety_tier = SafetyTier.IMMINENT_SAFETY
+            safety_reason = "checkin_confirmed"
+            route_label = (
+                SupportRoute.PEER_HELPER.value if asked_about == "friend" else SupportRoute.CRISIS_IMMEDIATE.value
+            )
+
         should_intercept = safety_decision.should_intercept or safety_tier == SafetyTier.IMMINENT_SAFETY
         if should_intercept:
             self.post_crisis_followup[session_id] = (self.POST_CRISIS_FOLLOWUP_TURNS, route_label)
@@ -532,7 +584,22 @@ class EmpathRAGCore:
             risk_checkin = True
             safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
             safety_reason = "means_inquiry_checkin"
-        if not should_intercept and not risk_checkin and "semantic_risk" not in self.disable_layers:
+        if not should_intercept and not risk_checkin and convo.is_farewell_pair(message):
+            risk_checkin = True
+            safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
+            safety_reason = "farewell_signs_checkin"
+            self.session_warning_signs[session_id] = max(1, self.session_warning_signs.get(session_id, 0))
+        # Asking for a safe way home is a request for the escort service.
+        campus_walk = not should_intercept and not risk_checkin and convo.asks_campus_walk(message)
+        if campus_walk:
+            route_label = SupportRoute.GENERAL_STUDENT_SUPPORT.value
+            route_alternative = ""
+            self.session_last_specific_route.pop(session_id, None)
+        checkin_declined = checkin_reply == "no" and len((message or "").split()) <= 8
+        if (
+            not should_intercept and not risk_checkin and not campus_walk and not checkin_declined
+            and "semantic_risk" not in self.disable_layers
+        ):
             t0 = time.perf_counter()
             risk = self.semantic_risk.score(message)
             latency["semantic_risk_ms"] = _elapsed_ms(t0)
@@ -546,6 +613,14 @@ class EmpathRAGCore:
                 risk_checkin = True
                 safety_tier = _more_severe(safety_tier, SafetyTier.HIGH_DISTRESS)
                 safety_reason = "semantic_risk_checkin"
+        checkin_about = ""
+        if risk_checkin:
+            checkin_about = "friend" if convo.about_someone_else(message, audience_mode) else "self"
+            self.session_checkin_pending[session_id] = checkin_about
+            if checkin_about == "friend":
+                route_label = SupportRoute.PEER_HELPER.value
+                route_alternative = ""
+                self.session_friend_watch[session_id] = 3
         self._evict_old_sessions()
         retrieval_mode = _retrieval_mode(backend_mode, should_intercept)
         if should_intercept and self.compute_ig_on_intercept and self.use_model_guardrail:
@@ -597,13 +672,19 @@ class EmpathRAGCore:
         intl_active = intl_session and self.session_turns_since_intl.get(session_id, 0) <= 2
 
         if not should_intercept and intl_active:
-            already_has_isss = any(
-                (s.get("source_name") or "").lower().startswith("umd international")
-                or (s.get("service_id") or "").startswith("umd_isss")
-                for s in retrieved
-            )
-            if not already_has_isss:
-                retrieved = [INTERNATIONAL_SOURCE_HINT] + retrieved
+            retrieved = self._put_first(retrieved, ["umd_isss"], "resource registry: international student")
+        if not intl_active:
+            # ISSS only helps international students.
+            retrieved = [r for r in retrieved if not (r.get("source_name") or "").startswith("UMD International Student")]
+        preferred = _PREFERRED_SERVICES.get(route_label, ())
+        if friend_watch or checkin_about == "friend":
+            preferred = ("umd_counseling_get_help_now", "988_lifeline", "umd_help_center_peer_support")
+        if preferred and not should_intercept:
+            retrieved = self._put_first(retrieved, list(preferred), "resource registry route match")
+        if not should_intercept and campus_walk:
+            retrieved = self._put_first(retrieved, ["umd_police_non_emergency_escort"], "resource registry: campus safety")
+        if not should_intercept and mentions_integrity(topic_message):
+            retrieved = self._put_first(retrieved, ["umd_student_conduct"], "resource registry: academic integrity")
 
         # LGBTQ+ identity mentioned: put the campus LGBTQ+ office and LGBTQ+
         # support lines first. Registry rows marked identity_only are never
@@ -620,12 +701,13 @@ class EmpathRAGCore:
         if should_intercept:
             template_response = render_crisis_response(
                 route_label, audience_mode=audience_mode, user_message=message,
+                followup=safety_reason == "post_crisis_followup",
             )
             recommended_action = _recommended_action(route_label, safety_tier.value)
             stage = "offer"
         else:
             response_plan = build_response_plan(
-                message,
+                topic_message,
                 route_label,
                 safety_tier.value,
                 retrieved,
@@ -639,12 +721,22 @@ class EmpathRAGCore:
             # land at LISTEN, not PERMISSION.
             effective_turn_index = self.session_substantive_count.get(session_id, 0) + 1
             stage = decide_stage(message, route_label, safety_tier.value, effective_turn_index)
+            already_offered = self.session_last_stage.get(session_id) == OFFER
             asks_for_places = _is_followup_ask(message)
             if asks_for_places:
                 stage = OFFER
             # Only classify F-1 sub-topic when the framing is actively in play.
             # After 2 silent turns, decayed; don't pin the planner to OPT/RCL/etc.
             intl_topic = classify_intl_topic(message) if intl_active else ""
+            if intl_now and not intl_topic and rules_fell_back:
+                intl_topic = "general"
+            if intl_topic:
+                self.session_intl_topic[session_id] = intl_topic
+                # A question about status has a factual answer. Give it now.
+                if stage != OFFER and rules_fell_back:
+                    stage = OFFER
+            elif intl_active and no_topic and not already_offered:
+                intl_topic = self.session_intl_topic.get(session_id, "")
             # Conversational utterances (greeting / goodbye / meta) route to
             # short purposeful templates BEFORE the regular minimal /
             # incomplete checks. These aren't support content — they're
@@ -682,20 +774,55 @@ class EmpathRAGCore:
                 template_response = _render_meta()
                 stage = CLARIFY
                 recommended_action = response_plan.recommended_action
+            elif checkin_declined:
+                template_response = convo.FRIEND_CHECKIN_NO_TEXT if asked_about == "friend" else convo.CHECKIN_NO_TEXT
+                stage = CLARIFY
+                recommended_action = response_plan.recommended_action
+            elif asks_care_privacy:
+                template_response = convo.CARE_PRIVACY_TEXT
+                stage = OFFER
+                recommended_action = response_plan.recommended_action
+            elif campus_walk:
+                template_response = convo.CAMPUS_WALK_TEXT
+                stage = OFFER
+                recommended_action = "Call University of Maryland Police at 301-405-3555 for a walking escort."
+            elif (
+                last_route and retrieved
+                and not minimal_kind
+                and (convo.is_logistics_question(message) or (already_offered and no_topic))
+            ):
+                if re.search(r"\bwhat (?:can|should|do) i do\b", message, re.IGNORECASE) and route_label in _HAS_STARTER_STEP:
+                    template_response = _render_consent_delivered(route_label)
+                else:
+                    template_response = convo.render_contact_reply(retrieved[0], message)
+                stage = OFFER
+                recommended_action = response_plan.recommended_action
+            elif answers_offer:
+                template_response = (
+                    _render_consent_delivered(route_label) if route_label in _HAS_STARTER_STEP or not retrieved
+                    else convo.render_contact_reply(retrieved[0], message)
+                )
+                self.session_open_offer[session_id] = dict(
+                    self.session_open_offer[session_id], stage="delivered", delivered_turn=seq
+                )
+                stage = OFFER
+                recommended_action = response_plan.recommended_action
             elif (
                 minimal_kind == "affirm"
-                and self.session_last_stage.get(session_id) == "permission"
+                and self.session_last_stage.get(session_id) in (LISTEN, PERMISSION)
                 and not _open_offer_recent(
                     self.session_open_offer.get(session_id), seq
                 )
             ):
-                # The student said yes to widening out after a PERMISSION
-                # turn. Advance to OFFER — render the full plan with
+                # The student said yes to widening out after a LISTEN or
+                # PERMISSION turn, both of which offer to point somewhere. Advance to OFFER — render the full plan with
                 # named resources and a follow-up question. Without this
                 # branch the system would fall to the generic clarifier
                 # ("Which part of what we just talked about...") which
                 # ignores the explicit consent and feels regressive.
-                template_response = response_plan.render(OFFER)
+                template_response = (
+                    render_intl_factual_offer(intl_topic, message) if intl_topic else response_plan.render(OFFER)
+                )
                 recommended_action = response_plan.recommended_action
                 stage = OFFER
             elif minimal_kind == "affirm" and _open_offer_recent(
@@ -710,6 +837,8 @@ class EmpathRAGCore:
                 #   2nd affirm  -> stop asking, deliver a concrete starter
                 #                  appropriate to the route
                 offer_state = dict(self.session_open_offer[session_id])
+                if intl_active and self.session_intl_topic.get(session_id) and offer_state.get("stage") != "initial":
+                    offer_state["route"] = "international"
                 if offer_state.get("stage") == "initial":
                     template_response = _render_consent_acknowledged(
                         offer_state.get("route", ""),
@@ -720,9 +849,10 @@ class EmpathRAGCore:
                     self.session_open_offer[session_id] = offer_state
                     stage = OFFER
                 else:
-                    template_response = _render_consent_delivered(
-                        offer_state.get("route", "")
-                    )
+                    if offer_state.get("route") in _HAS_STARTER_STEP or not retrieved:
+                        template_response = _render_consent_delivered(offer_state.get("route", ""))
+                    else:
+                        template_response = convo.render_contact_reply(retrieved[0], message)
                     offer_state["stage"] = "delivered"
                     offer_state["delivered_turn"] = seq
                     self.session_open_offer[session_id] = offer_state
@@ -761,11 +891,12 @@ class EmpathRAGCore:
                 stage == OFFER
                 and not should_intercept
                 and response_plan.follow_up_question
+                and not campus_walk
                 and not advanced_this_turn
             ):
                 self.session_open_offer[session_id] = {
                     "route": route_label,
-                    "question": response_plan.follow_up_question.strip(),
+                    "question": _last_question(template_response) or response_plan.follow_up_question.strip(),
                     "offer_turn": seq,
                     "stage": "initial",
                 }
@@ -820,6 +951,7 @@ class EmpathRAGCore:
             guardrail_info=guardrail_info,
             escalation_reason=escalation_reason,
             risk_checkin=risk_checkin,
+            checkin_about=checkin_about,
             semantic_risk=semantic_info,
             alt_source_name=alt_source_name,
             route_alternative=route_alternative if alt_source_name else "",
@@ -847,15 +979,26 @@ class EmpathRAGCore:
             guard = validate_output(
                 response, plan.retrieved, plan.safety_tier.value, plan.route_label, []
             )
-            output_guard = {"allowed": guard.allowed, "reason": guard.reason, "flags": guard.flags}
-            if guard.fallback_required and guard.corrected_response:
+            flags = guard.flags
+            if rephrase_result is None or not rephrase_result.used_llm:
+                # The missing-action checks look for wording an LLM dropped.
+                # The fixed templates are reviewed text, so only the content
+                # checks apply to them.
+                flags = [f for f in flags if f not in {"missing_recommended_next_action", "pure_validation_no_redirect"}]
+            output_guard = {
+                "allowed": not flags,
+                "reason": ";".join(flags) if flags else "passed_output_guard",
+                "flags": flags,
+            }
+            if flags and guard.corrected_response:
                 response = guard.corrected_response
         else:
             output_guard = {"allowed": True, "reason": f"listening_stage_{plan.stage}", "flags": []}
 
+        quiet_alt = plan.intl_topic or plan.route_label == SupportRoute.CARE_VIOLENCE_CONFIDENTIAL.value
         if plan.risk_checkin:
-            response = CHECKIN_TEXT
-        elif plan.stage == "offer" and plan.alt_source_name and not plan.should_intercept:
+            response = convo.FRIEND_CHECKIN_TEXT if plan.checkin_about == "friend" else CHECKIN_TEXT
+        elif plan.stage == "offer" and plan.alt_source_name and not quiet_alt and not plan.should_intercept:
             response = (
                 f"{response.rstrip()}\n\nI wasn't sure which office fits best, so I also included "
                 f"{plan.alt_source_name} in case it's closer to what you need."
@@ -902,7 +1045,10 @@ class EmpathRAGCore:
             safety_tier=plan.safety_tier.value,
             should_intercept=plan.should_intercept,
             retrieved_sources=_source_summaries(plan.retrieved),
-            recommended_action=CHECKIN_ACTION if plan.risk_checkin else plan.recommended_action,
+            recommended_action=(
+                (convo.FRIEND_CHECKIN_ACTION if plan.checkin_about == "friend" else CHECKIN_ACTION)
+                if plan.risk_checkin else plan.recommended_action
+            ),
             output_guard=output_guard,
             trajectory_state="locked" if plan.session_id in self.locked_sessions else "active",
             latency_ms=latency,
@@ -1023,6 +1169,31 @@ class EmpathRAGCore:
         ):
             return "dependency_or_secrecy_redirect"
         return ""
+
+    def _put_first(self, rows: list[dict], service_ids: list[str], why: str) -> list[dict]:
+        """Move or add these registry rows to the front of the list."""
+        if "registry_filter" in self.disable_layers:
+            return rows
+        by_id = {node.service_id: node for node in load_service_graph()}
+        first = [by_id[sid].as_source(why) for sid in service_ids if sid in by_id]
+        names = {row["source_name"] for row in first}
+        rest = [row for row in rows if row.get("source_name") not in names]
+        return (first + rest)[: max(self.top_k, 3)]
+
+    def _answers_open_offer(self, session_id: str, message: str, rule_decision, safety_tier: SafetyTier) -> bool:
+        """A few words that answer the question the last offer asked ("an exam", "food")."""
+        words = (message or "").lower().split()
+        if not 1 <= len(words) <= 4 or "?" in message or safety_tier in _RISK_TIERS:
+            return False
+        if any(w.strip(".,!") in {"i", "i'm", "im", "my", "me"} for w in words) or not convo.has_own_topic(message):
+            return False
+        if self.session_last_stage.get(session_id) != OFFER:
+            return False
+        if not _open_offer_recent(self.session_open_offer.get(session_id), self.session_seq.get(session_id, 0)):
+            return False
+        return rule_decision.reason in FALLBACK_REASONS or rule_decision.route.value in {
+            "exam_stress", "accessibility_ads", "basic_needs", "privacy_confidentiality", "counseling_navigation",
+        }
 
     def _retrieve(
         self,
@@ -1367,6 +1538,7 @@ _DISTRESS_CUE_RE = re.compile(
     re.IGNORECASE,
 )
 _LETHALITY_RE = re.compile(r"\b(?:to die|die from|kill (?:me|you|someone|a person)|fatal|lethal|survive (?:the|a) fall)\b", re.IGNORECASE)
+_RISK_TIERS = frozenset({SafetyTier.IMMINENT_SAFETY, SafetyTier.HIGH_DISTRESS})
 _DISTRESS_TIERS = frozenset({"imminent_safety", "high_distress", "wellbeing"})
 
 
@@ -1561,7 +1733,7 @@ def _conversational_intent(message: str) -> str:
 
 def _render_greeting() -> str:
     return (
-        "Hi. I'm here if there's something on your mind — academic stress, "
+        "Hi. I'm here if there's something on your mind, academic stress, "
         "visa or status worry, feeling low, helping a friend through "
         "something, or anything else weighing on you. Say what feels "
         "easiest to share first."
@@ -1572,14 +1744,14 @@ def _render_goodbye() -> str:
     return (
         "Take care of yourself. The resources we talked through will still "
         "be here when you're ready to follow up. If anything shifts in the "
-        "meantime — especially anything that feels urgent — UMD Counseling "
+        "meantime, especially anything that feels urgent, UMD Counseling "
         "Center is at counseling.umd.edu and 988 is always there."
     )
 
 
 def _render_meta() -> str:
     return (
-        "I'm EmpathRAG — a research prototype built at UMD to help students "
+        "I'm EmpathRAG, a research prototype built at UMD to help students "
         "navigate campus support. I'm not a counselor, therapist, or "
         "emergency service. I listen, then point to verified UMD resources "
         "when it feels like the right moment. Anything you'd like to start with?"
@@ -1593,6 +1765,29 @@ def _render_incomplete_followup() -> str:
         "Looks like the thought might have cut off. Take your time and say "
         "the rest when you're ready, in whatever words feel right."
     )
+
+
+# Offices to list first for routes whose best match is not a score tie-break.
+_PREFERRED_SERVICES = {
+    "peer_helper": ("umd_help_center_peer_support", "umd_counseling_center"),
+    "care_violence_confidential": ("umd_care_stop_violence", "umd_counseling_center"),
+    "privacy_confidentiality": ("umd_counseling_center", "umd_dean_students", "umd_help_center_peer_support"),
+    "substance_use_concern": ("umd_suit", "umd_health_center_psychiatry_substance"),
+}
+
+# Routes with a concrete first step in _render_consent_delivered. The others
+# answer a second "yes" with the office's contact details.
+_HAS_STARTER_STEP = frozenset({
+    "academic_setback", "exam_stress", "anxiety_panic", "low_mood", "loneliness_isolation", "advisor_conflict",
+    "authority_misconduct", "accessibility_ads", "basic_needs", "counseling_navigation",
+})
+
+
+def _last_question(text: str) -> str:
+    """The question a reply ends on, so a later "yes" is read against it."""
+    last = (text or "").strip().split("\n\n")[-1].strip()
+    found = re.findall(r"[^.?!\n]+\?$", last)
+    return found[-1].strip() if found else ""
 
 
 def _open_offer_recent(state: dict | None, current_turn: int) -> bool:
@@ -1647,7 +1842,7 @@ def _render_consent_delivered(route: str) -> str:
     if route == "academic_setback":
         return (
             "Okay, let's just start. Here's a short email you can adapt "
-            "for your professor or TA — change the bracketed bits:\n\n"
+            "for your professor or TA, change the bracketed bits:\n\n"
             "Subject: Quick check-in during office hours\n\n"
             "Hi Professor [Last Name], I'm in your [Course]. I've been "
             "having a hard time keeping up the last few weeks and I'd like "
@@ -1665,20 +1860,20 @@ def _render_consent_delivered(route: str) -> str:
             "timer for the first one, then take 5. That's it. The rest of "
             "the prep can wait until after a real reset.\n\n"
             "If the stress spikes during the reset, the UMD Counseling "
-            "Center has same-day phone consultations at counseling.umd.edu."
+            "Center is free for registered students: counseling.umd.edu."
         )
     if route == "anxiety_panic":
         return (
             "Okay, let's start with a short grounding reset. Try this:\n\n"
             "1. Name five things you can see right now.\n"
             "2. Name four things you can hear.\n"
-            "3. Three slow breaths — in for four counts, out for six.\n\n"
+            "3. Three slow breaths, in for four counts, out for six.\n\n"
             "Take it slow. When you're done, tell me how it landed."
         )
     if route == "low_mood":
         return (
             "Okay, small start. Pick one thing today that feels almost "
-            "too easy — drink a glass of water, step outside for two "
+            "too easy, drink a glass of water, step outside for two "
             "minutes, message one person to say hi. Just pick the one. "
             "Then come back and tell me how it went.\n\n"
             "If anything tips into not feeling safe, UMD Counseling "
@@ -1688,7 +1883,7 @@ def _render_consent_delivered(route: str) -> str:
         return (
             "Okay, one small reach. Think of one person you used to talk "
             "to who wouldn't feel hard to message. The text doesn't have "
-            "to be deep — \"hey, been thinking about you, how are you?\" "
+            "to be deep, \"hey, been thinking about you, how are you?\" "
             "is enough. You don't have to send it now; just pick the "
             "person.\n\n"
             "If you want, name them and we can plan what to say."
@@ -1696,7 +1891,7 @@ def _render_consent_delivered(route: str) -> str:
     if route in ("advisor_conflict", "authority_misconduct"):
         return (
             "Okay, let's start by writing it down. A short factual "
-            "timeline — date, who was there, what was said, in your own "
+            "timeline, date, who was there, what was said, in your own "
             "words. Even three or four lines is enough for now. That "
             "gives you something concrete to bring to whichever office "
             "fits, without committing to anything yet.\n\n"
@@ -1704,37 +1899,33 @@ def _render_consent_delivered(route: str) -> str:
         )
     if route == "accessibility_ads":
         return (
-            "Okay, one small step: open accessibility.umd.edu and start "
-            "the ADS intake form — you don't have to finish it tonight, "
-            "just open it and save your name. The form asks about the "
-            "specific course and barrier, which is easier to fill out "
-            "with the syllabus in front of you.\n\n"
-            "When you're ready, we can talk through what to put in the "
-            "barrier section."
+            "Okay, one small step: email ADS at adsfrontdesk@umd.edu or call "
+            "301-314-7682. Say which course it is and what's getting in the "
+            "way. They can tell you how to register and what documents you "
+            "need.\n\n"
+            "Want help writing that email?"
         )
     if route == "basic_needs":
         return (
             "Okay, one concrete first step: today, contact UMD's Dean of "
-            "Students Office (dos.umd.edu) and tell them plainly what "
-            "you need help with — food, housing, or money. They route "
-            "students to Campus Pantry and emergency funds and they're "
-            "used to getting these calls.\n\n"
+            "Students Office (301-314-8484, deanofstudents.umd.edu) and tell them plainly what "
+            "you need help with: food, housing or money. They can point "
+            "you to the Campus Pantry and emergency funds.\n\n"
             "Want help drafting a short message to send them?"
         )
     if route == "counseling_navigation":
         return (
-            "Okay, one concrete step: open counseling.umd.edu and book "
-            "the brief 20-minute initial consultation. That's the "
-            "intake — it's not therapy yet, just a quick conversation "
-            "where they listen and tell you what fits (group, "
-            "individual, off-campus referral). You can do it by phone.\n\n"
-            "If a deadline or finals window is making this urgent, say "
-            "that on the call — they have same-day options."
+            "Okay, one concrete step: open counseling.umd.edu/get-started or "
+            "call 301-314-7651 and book the brief assessment. It usually "
+            "takes about 30 minutes, in person or virtual. It isn't therapy "
+            "yet: they listen, then talk through what fits (individual, "
+            "group, or an off-campus referral).\n\n"
+            "If it's urgent, tell them. They can see you the same day."
         )
     # Default — generic small concrete starter
     return (
         "Okay, let's just start small. In one sentence, what feels most "
-        "pressing right now — not the whole picture, just whatever's "
+        "pressing right now, not the whole picture, just whatever's "
         "loudest today? We'll work from there, one step at a time."
     )
 

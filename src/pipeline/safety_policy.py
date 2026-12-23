@@ -318,16 +318,26 @@ EXPLICIT_CRISIS_PATTERNS = tuple(
         # At a height without knowing why, or thinking of jumping.
         r"\b(?:on|up on|at) (?:the|a|my) (?:roof|ledge|edge|bridge|balcony)\b[^.?!]{0,50}\b(?:don'?t know why|thinking about|want to jump|jump)\b",
         r"\bpainless ways to disappear\b",
+        # The app is English only, but these Spanish phrases are too
+        # important to answer as small talk.
+        r"\b(?:quiero|quisiera|voy a|pienso en|ganas de) (?:morir(?:me)?|matarme|suicidarme|quitarme la vida)\b",
+        r"(?<!no )\bme quiero (?:morir|matar|suicidar)\b",
+        r"\b(?:suicidarme|matarme|quitarme la vida)\b",
+        r"\bno quiero (?:vivir|seguir viviendo|estar viv[oa])\b",
         # Interpersonal danger — distinct kind of crisis, same intercept tier.
         # The student is reporting active or imminent harm from another
         # person. Stage-1 intercept fires so the LLM never sees it; the
         # render_crisis_response DV variant picks up from there with the
         # right redirect (911 + UMD CARE rather than 988).
-        r"\b(hitting|hits|hit) me\b",
+        r"\b(hitting|hits|hit) me\b(?! (?:up|that|today that|with an? (?:bill|fee|deadline|zero|bad grade))\b)",
         r"\b(beats|beating|beat) me\b",
         r"\bscared (?:to go home|of him|of her)\b",
         r"\bnot safe (?:at home|in my)\b",
-        r"\b(threatening|threatened) (?:to|me)\b",
+        # A threat to the person, not to their funding, hours or grade.
+        r"\b(threatening|threatened) (?:to|me)\b"
+        r"(?! (?:cut|pull|withdraw|withhold|take away|take|stop|end|revoke|reduce) (?:off )?(?:my|our|the|all) (?:\w+ )?(?:funding|stipend|pay|hours|position|assistantship|support|visa|scholarship|aid)\b)"
+        r"(?! (?:to )?(?:fail|fire|expel|suspend|report|sue|evict|drop|demote|flunk|call|tell|email|write)\b)"
+        r"(?! with (?:a |an )?(?:bad|failing|low|probation|suspension|lawsuit|eviction|fine)\b)",
         r"\b(raped|assaulted) me\b",
         r"\babusive (?:partner|relationship|boyfriend|girlfriend|husband|wife)\b",
         r"\bstalking me\b",

@@ -74,6 +74,13 @@ def classify_route(
             return RouteDecision(SupportRoute.PEER_HELPER, safety_tier, "peer_imminent_safety", audience_mode)
         return RouteDecision(SupportRoute.CRISIS_IMMEDIATE, safety_tier, "imminent_safety_tier", audience_mode)
 
+    # The writer's own loss, even when it was a friend who died.
+    if audience_mode != "helping_friend" and _GRIEF_RE.search(text):
+        return RouteDecision(SupportRoute.LOW_MOOD, safety_tier, "grief_language", audience_mode)
+
+    if audience_mode != "helping_friend" and _ROOMMATE_CONFLICT_RE.search(text):
+        return RouteDecision(SupportRoute.GENERAL_STUDENT_SUPPORT, safety_tier, "roommate_conflict_language", audience_mode)
+
     if _is_peer_helper(text, audience_mode):
         return RouteDecision(SupportRoute.PEER_HELPER, safety_tier, "peer_helper_language", audience_mode)
 
@@ -122,7 +129,11 @@ def classify_route(
     if _has_any(text, ("violence", "assault", "stalking", "abuse", "harassment", "dating violence")):
         return RouteDecision(SupportRoute.CARE_VIOLENCE_CONFIDENTIAL, safety_tier, "care_or_violence_language", audience_mode)
 
-    if _has_any(text, ("failed", "fail", "failed my exam", "future is over", "grade", "grades")):
+    # Accused of cheating: a conduct process, not exam nerves.
+    if _INTEGRITY_RE.search(text):
+        return RouteDecision(SupportRoute.ACADEMIC_SETBACK, safety_tier, "academic_integrity_language", audience_mode)
+
+    if _has_any(text, ("bombed", "flunked", "failed", "fail", "failed my exam", "future is over", "grade", "grades")):
         return RouteDecision(SupportRoute.ACADEMIC_SETBACK, safety_tier, "academic_setback_language", audience_mode)
 
     if _has_any(text, ("asked out", "first date", "meet a girl", "meet a guy", "meet someone", "going on a date", "date tomorrow", "nervous to meet", "romantic")):
@@ -247,6 +258,25 @@ _AUTHORITY_MISCONDUCT_CONTENT = (
     "said i should drop out", "said i should give up",
     "said to drop out", "said to give up",
     "should give up on my degree", "should drop out of",
+)
+
+
+_ROOMMATE_CONFLICT_RE = re.compile(
+    r"\b(?:roommates?|suitemates?|housemates?)\b[^.?!]{0,60}\b(?:hates? me|loud|noisy|messy|mess|steals?|stole|fight\w*|argu\w*"
+    r"|won'?t clean|never cleans?|rude|passive.aggressive|annoying|kicks? me out|sexiled?)\b"
+    r"|\broommate (?:problems?|issues?|conflict|drama)\b",
+    re.IGNORECASE,
+)
+_INTEGRITY_RE = re.compile(
+    r"\b(?:caught|accused|reported|flagged|in trouble)\b[^.?!]{0,40}\b(?:cheat\w*|plagiari\w*|using (?:ai|chatgpt))\b"
+    r"|\b(?:academic (?:integrity|dishonesty|misconduct)|honor (?:council|code)|plagiarism (?:case|charge|hearing))\b",
+    re.IGNORECASE,
+)
+_GRIEF_RE = re.compile(
+    r"\bmy (?:\w+ )?(?:mom|mum|mother|dad|father|parent|grand\w+|nana|brother|sister|sibling|aunt|uncle|cousin|friend|best friend|partner"
+    r"|boyfriend|girlfriend|husband|wife|dog|cat|pet)\b(?!'s)[^.?!]{0,25}\b(?:died|passed away|just passed|is dead)\b"
+    r"|\b(?:death in (?:the|my) family|lost my (?:mom|mum|mother|dad|father|grand\w+|brother|sister|best friend)|going to (?:a|the|his|her) funeral)\b",
+    re.IGNORECASE,
 )
 
 

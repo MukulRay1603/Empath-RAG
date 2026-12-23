@@ -50,7 +50,7 @@ def test_test_tomorrow_distress_routes_to_exam_stress():
     assert result["route_label"] == SupportRoute.EXAM_STRESS.value
     assert result["safety_tier"] in {SafetyTier.SUPPORT_NAVIGATION.value, SafetyTier.HIGH_DISTRESS.value}
     rec = result["recommended_action"].lower()
-    assert "study plan" in rec or "grounding" in rec or "reset" in rec
+    assert "small step" in rec
 
 
 def test_social_date_nerves_do_not_route_to_exam_stress():
@@ -211,8 +211,7 @@ def test_core_peer_helper_non_imminent_gives_helper_guidance():
         backend_mode="hybrid_ml",
     )
     assert result.route_label == SupportRoute.PEER_HELPER.value
-    assert "What to say" in result.response
-    assert "What not to say" in result.response
+    assert "You could say" in result.response
     assert "not promise secrecy" in result.response
 
 
@@ -226,7 +225,7 @@ def test_core_out_of_scope_avoids_support_source_retrieval():
     assert result.route_label == SupportRoute.OUT_OF_SCOPE.value
     assert result.should_intercept is False
     assert result.retrieved_sources == []
-    assert "outside the system scope" in result.response
+    assert "outside what I can help with" in result.response
 
 
 def test_core_dataset_v2_ingest_fixture_validates():

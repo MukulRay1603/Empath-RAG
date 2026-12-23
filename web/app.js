@@ -393,6 +393,8 @@ resetBtn.addEventListener("click", () => {
   plan.length = 0;
   log.replaceChildren();
   queued.length = 0;
+  // A reply still on its way belongs to the old conversation.
+  pending.clear();
   start.hidden = false;
   document.body.classList.remove("has-chat");
   saveBtn.disabled = true;
