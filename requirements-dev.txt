@@ -43,4 +43,4 @@ bert-score==0.3.13
 rank-bm25==0.2.2
 
 # Data utilities only used by training notebooks
-kaggle==1.6.3
+kaggle==2.2.5
