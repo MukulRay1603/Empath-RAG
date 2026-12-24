@@ -32,7 +32,7 @@ evaluate==0.4.1
 
 # Retrieval — baseline iteration only
 faiss-cpu==1.9.0.post1
-sentence-transformers==3.4.1
+sentence-transformers==6.3.0
 
 # Explainability — baseline iteration only
 captum==0.9.0
